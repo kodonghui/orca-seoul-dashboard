@@ -24,7 +24,13 @@ class ContractTests(unittest.TestCase):
     def tearDown(self):
         self.srv.shutdown(); self.srv.server_close();self.thread.join();self.tmp.cleanup()
     def request(self,path,method='GET',host='localhost:9999'):
-        conn=http.client.HTTPConnection('127.0.0.1',self.srv.server_port,timeout=5);conn.request(method,path,headers={'Host':host});r=conn.getresponse();body=r.read();conn.close();return r,body
+        conn=http.client.HTTPConnection('127.0.0.1',self.srv.server_port,timeout=5);conn.request(method,path,headers={'Host':host});r=conn.getresponse();body=r.read();conn.close()
+        if r.status>=400:
+            self.assertTrue(r.getheader('Content-Type').startswith('application/problem+json'))
+            obj=json.loads(body);self.assertEqual(obj['status'],r.status);self.assertIsInstance(obj['title'],str)
+            self.assertRegex(obj['traceId'],r'^[0-9a-f]{16}$');self.assertTrue(set(obj)<= {'title','status','code','traceId','detail','type','instance'})
+            self.assertIn(obj['code'],{'invalid_param','not_found','path_unavailable','not_previewable','method_not_allowed','misdirected_host','data_not_ready','internal'})
+        return r,body
     def test_every_operation_success(self):
         paths=['/api/summary','/api/metrics?range=1h&group=cpu','/api/usage?range=1h','/api/usage/1?range=1h','/api/disk','/api/alerts','/api/services/failed','/api/projects','/api/projects/r','/api/bots','/api/browse/w?path=','/api/preview/w?path=hello.txt','/api/image/w?path=pic.png','/api/collector']
         for path in paths:
