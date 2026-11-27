@@ -27,6 +27,15 @@ class FilesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)/'allowed';base.mkdir();outside=Path(d)/'other';outside.mkdir()
             (base/'escape').symlink_to(outside,target_is_directory=True)
-            self.assertTrue(files.allowed_root(base,[base]))
+            (base/'work').mkdir()
+            self.assertTrue(files.allowed_root(base/'work',[base]))
+            self.assertFalse(files.allowed_root(base,[base]))
             self.assertFalse(files.allowed_root(outside,[base]))
             self.assertFalse(files.allowed_root(base/'escape',[base]))
+
+    def test_open_rechecks_root_after_initial_allowlist_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';base.mkdir();root=base/'root';root.mkdir();outside=Path(d)/'other';outside.mkdir();(outside/'secret').write_text('secret')
+            self.assertTrue(files.allowed_root(root,[base]))
+            root.rmdir();root.symlink_to(outside,target_is_directory=True)
+            with self.assertRaises(files.Unavailable):files.safe_open(root,'secret',allowed_roots=[base])

@@ -17,8 +17,8 @@ def rollup(db, hour):
         for target, source in HOUR_COLUMNS.items():
             fields.extend([target+'_avg', target+'_max'])
             expr.extend([f'AVG({source})', f'MAX({source})'])
-        fields.extend(['mem_available_avg', 'mem_available_min', 'inode_used_pct_max'])
-        expr.extend(['AVG(mem_available_bytes)', 'MIN(mem_available_bytes)', 'MAX(inode_used_pct)'])
+        fields.extend(['mem_available_avg', 'mem_available_min', 'mem_available_max', 'inode_used_pct_max'])
+        expr.extend(['AVG(mem_available_bytes)', 'MIN(mem_available_bytes)', 'MAX(mem_available_bytes)', 'MAX(inode_used_pct)'])
         db.execute(f"INSERT OR IGNORE INTO host_hourly ({','.join(fields)}) SELECT {','.join(expr)} FROM host_sample WHERE ts>=? AND ts<? HAVING COUNT(*)>0", (hour, hour, hour+3600))
         db.execute('''INSERT OR IGNORE INTO net_hourly SELECT ?, iface, COUNT(*), AVG(rx_bps), MAX(rx_bps), AVG(tx_bps), MAX(tx_bps)
                       FROM net_sample WHERE ts>=? AND ts<? GROUP BY iface''', (hour,hour,hour+3600))

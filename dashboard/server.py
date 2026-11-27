@@ -164,7 +164,7 @@ class Handler(BaseHTTPRequestHandler):
                 if row is None or not files.allowed_root(row['path'],self.server.allowed_roots): raise files.Unavailable()
                 if len(query.get('path',[''])) != 1: raise files.InvalidPath()
                 path=query.get('path',[''])[0]
-                fd,unused=files.safe_open(row['path'],path,directory=True)
+                fd,unused=files.safe_open(row['path'],path,directory=True,allowed_roots=self.server.allowed_roots)
                 entries=[]
                 try:
                     with os.scandir(fd) as listing:
@@ -193,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
                 if row is None or not files.allowed_root(row['path'],self.server.allowed_roots): raise files.Unavailable()
                 if len(query.get('path',[])) != 1 or not query['path'][0]: raise files.InvalidPath()
                 path=query['path'][0]
-                info,kind,data,extra=files.read_preview(row['path'],path,self.server.preview_max)
+                info,kind,data,extra=files.read_preview(row['path'],path,self.server.preview_max,allowed_roots=self.server.allowed_roots)
                 if endpoint=='image':
                     if kind!='image': self.problem(415,'not_previewable'); return
                     self.send_body(200,data,extra,{'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'"}); return

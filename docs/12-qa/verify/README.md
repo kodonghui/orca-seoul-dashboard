@@ -6,7 +6,7 @@ Python 3.12 표준 라이브러리로 실행한다. 다른 사용 중인 서비�
 
 ```sh
 qa_dir=$(mktemp -d)
-python3 -m dashboard --bind 127.0.0.1 --port 39287 --host 127.0.0.1:39287 --db "$qa_dir/dashboard.db" &
+python3 -B -m dashboard --bind 127.0.0.1 --port 39287 --host 127.0.0.1:39287 --db "$qa_dir/dashboard.db" &
 qa_pid=$!
 ```
 
@@ -30,7 +30,7 @@ Orca 브라우저를 우선 사용해 상태·자원·디스크·프로젝트·�
 ```sh
 kill "$qa_pid"
 wait "$qa_pid" || true
-rm -rf -- "$qa_dir"
+python3 -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$qa_dir"
 ```
 
 종료 전에 `qa_pid`가 위 실행에서 얻은 PID인지 확인한다. 이 명령은 해당 임시 디렉터리만 지우며 증거는 `docs/12-qa/runs/`에 보존한다. 첫 작성자가 아닌 별도 세션의 시작부터 종료까지 검증이 아직 없어 이 실행서는 초안이다.

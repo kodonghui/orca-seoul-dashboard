@@ -28,18 +28,20 @@ def excluded(path):
 def allowed_root(root, roots):
     try:
         actual=os.path.realpath(root,strict=True)
-        return any(os.path.commonpath((actual,os.path.realpath(base))) == os.path.realpath(base) for base in roots)
+        return any(actual != os.path.realpath(base) and os.path.commonpath((actual,os.path.realpath(base))) == os.path.realpath(base) for base in roots)
     except (OSError,ValueError):
         return False
 
 
-def safe_open(root, relative, directory=False):
+def safe_open(root, relative, directory=False, allowed_roots=None):
     if not isinstance(relative,str) or '\0' in relative or len(relative.encode('utf-8')) > 4096 or relative.startswith('/') or '..' in PurePosixPath(relative).parts:
         raise InvalidPath()
     if excluded(relative):
         raise Unavailable()
     try:
         root = os.path.realpath(root, strict=True)
+        if allowed_roots is not None and not allowed_root(root,allowed_roots):
+            raise Unavailable()
         private_roots = [os.path.realpath(Path.home()/'.claude/projects'), os.path.realpath(Path.home()/'.codex/sessions')]
         if any(os.path.commonpath((root, private)) == private for private in private_roots):
             raise Unavailable()
@@ -48,8 +50,13 @@ def safe_open(root, relative, directory=False):
             raise Unavailable()
         # Open each resolved component with NOFOLLOW to avoid a symlink swap after realpath.
         parts = Path(os.path.relpath(real,root)).parts
-        fd = os.open(root, os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC|os.O_NOFOLLOW)
+        # Traverse root and target by directory descriptor; every component is no-follow.
+        fd = os.open('/', os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
         try:
+            for root_part in Path(root).parts[1:]:
+                child=os.open(root_part,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC|os.O_NOFOLLOW,dir_fd=fd)
+                os.close(fd)
+                fd=child
             for index, part in enumerate(parts):
                 if part == '.':
                     continue
@@ -82,8 +89,8 @@ def image_type(name, data):
     return None
 
 
-def read_preview(root, relative, max_bytes=MAX_BYTES):
-    fd, info = safe_open(root, relative)
+def read_preview(root, relative, max_bytes=MAX_BYTES, allowed_roots=None):
+    fd, info = safe_open(root, relative, allowed_roots=allowed_roots)
     try:
         if info.st_size > max_bytes:
             return info, 'none', None, 'too_large'

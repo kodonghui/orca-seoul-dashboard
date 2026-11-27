@@ -21,7 +21,7 @@ def main():
     hosts,cap=settings.server_settings(settings.load(args.config))
     kwargs={'hosts':args.host or hosts, 'preview_max':cap}
     with make_server(args.db,args.bind,args.port,**kwargs) as server:
-        worker_args=[sys.executable,'-m','dashboard.collector','--db',str(args.db)]
+        worker_args=[sys.executable,'-B','-m','dashboard.collector','--db',str(args.db)]
         if args.config: worker_args.extend(['--config',str(args.config)])
         worker=subprocess.Popen(worker_args)
         stopped=threading.Event()

@@ -14,7 +14,7 @@ function freePort(){return new Promise((resolve,reject)=>{const s=net.createServ
 const port=await freePort(),debug=await freePort();
 const seed=`import sys,time\nfrom dashboard import storage,catalog,settings\ndb=storage.initialize(sys.argv[1]); catalog.refresh(db,int(time.time()),mapping=settings.load()['bot_projects']); db.close()`;
 const seeded=spawnSync('python3',['-c',seed,db],{encoding:'utf8'});if(seeded.status!==0)throw Error('fixture catalog seed failed');
-const app=spawn('python3',['-m','dashboard','--bind','127.0.0.1','--port',String(port),'--host',`127.0.0.1:${port}`,'--db',db],{stdio:'ignore'});
+const app=spawn('python3',['-B','-m','dashboard','--bind','127.0.0.1','--port',String(port),'--host',`127.0.0.1:${port}`,'--db',db],{stdio:'ignore'});
 let browser;
 try {
  const url=`http://127.0.0.1:${port}`;
@@ -23,7 +23,7 @@ try {
  let page;
  for(let i=0;i<100;i++){try{const list=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();page=list.find(x=>x.type==='page');if(page)break}catch{}await delay(100);if(i===99)throw Error('browser did not start')}
  const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
- let next=0;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}});
+ let next=0, override=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
@@ -58,6 +58,17 @@ try {
      for(const [route,condition] of checks){await evaluate(`location.hash=${JSON.stringify(route)}`);await waitFor(condition);await pageCheck()}
    }
  }
+ // Client-only fault injection; these do not count as real-server error responses.
+ await call('Fetch.enable',{patterns:[{urlPattern:'*/api/summary'}]});
+ async function injected(status,body,expected){override={status,body};await evaluate("location.hash='status';location.reload()");await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
+ const problem=(status,title)=>({title,status,code:'internal',traceId:'0123456789abcdef'});
+ await injected(503,problem(503,'데이터를 준비하는 중입니다'),'데이터를 준비하는 중입니다');
+ await injected(421,problem(421,'이 주소로는 열 수 없습니다'),'이 주소로는 열 수 없습니다');
+ await injected(500,problem(500,'오류'),'불러오지 못했습니다');
+ await waitFor("document.querySelector('#view')?.textContent.includes('0123456789abcdef')");
+ await injected(200,{...summary,status:'unknown',unknownReason:'no_samples',asOf:null,staleMinutes:0},'첫 표본을 기다리는 중');
+ await injected(200,{...summary,status:'unknown',unknownReason:'collector_stale',staleMinutes:4},'수집기가 4분 동안 기록하지 않음');
+ await call('Fetch.disable');override=null;
  const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
  console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
 } finally {

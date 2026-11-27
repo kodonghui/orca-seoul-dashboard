@@ -26,5 +26,10 @@ class MetricsTests(unittest.TestCase):
             series=metrics.series(db,'90d','cpu',now)
             self.assertEqual(series['points'],2160); self.assertEqual(series['series'][0]['v'][0],12);self.assertEqual(series['series'][0]['v'][-1],42)
             bucket=usage_api.detail(db,1,'90d',now)
-            self.assertEqual(len(bucket['series'][0]['v']),2160);self.assertEqual(bucket['series'][0]['v'][-1],4)
+            self.assertEqual(len(bucket['series'][0]['v']),2160);self.assertEqual(bucket['series'][0]['v'][-1],4);self.assertEqual(bucket['series'][0]['vMax'][-1],5);self.assertEqual(bucket['series'][1]['vMax'][-1],7)
             db.close()
+
+    def test_empty_history_has_no_points(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db'); result=metrics.series(db,'1h','cpu',3600)
+            self.assertEqual(result['points'],0); self.assertEqual(result['series'][0]['v'],[]);db.close()

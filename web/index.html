@@ -220,6 +220,10 @@ a.row:hover{background:var(--layer-hover-01)}
 /* 그래프 */
 .chart{width:100%}
 .chart svg{display:block;width:100%}
+.panel .chart svg{height:200px}
+.card .chart svg{height:32px}
+.chart input[type="range"]{min-height:44px;max-width:100%}
+@media (min-width:1024px){.panel .chart svg{height:320px}}
 .chart text{fill:var(--text-secondary);font:12px var(--font-sans);font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-secondary);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}

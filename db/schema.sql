@@ -100,7 +100,7 @@ CREATE TABLE host_hourly (
   cpu_busy_avg   REAL, cpu_busy_max REAL,
   cpu_steal_avg  REAL, cpu_steal_max REAL,
   cpu_iowait_avg REAL, cpu_iowait_max REAL,
-  mem_available_avg INTEGER, mem_available_min INTEGER,
+  mem_available_avg INTEGER, mem_available_min INTEGER, mem_available_max INTEGER,
   psi_cpu_some_avg60_avg REAL, psi_cpu_some_avg60_max REAL,
   psi_mem_some_avg60_avg REAL, psi_mem_some_avg60_max REAL,
   psi_io_some_avg60_avg  REAL, psi_io_some_avg60_max  REAL,

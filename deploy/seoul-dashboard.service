@@ -9,6 +9,7 @@ StartLimitIntervalSec=0
 Type=simple
 User=orca
 Group=orca
+Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PATH=/home/orca/.config/orca/cli/bin:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=/home/orca/.local/opt/seoul-dashboard
 ExecStart=/usr/bin/python3 -m dashboard
