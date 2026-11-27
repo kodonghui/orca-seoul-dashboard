@@ -60,7 +60,8 @@
       "human": "nexus",
       "source": "design/",
       "truth": "source",
-      "note": "01단계 결정(사용자님 \"넥서스로 작업해\", 2026-11-27, 항목 #223)에 따라 사람이 보는 장소는 NEXUS. NEXUS는 main 문서를 그리므로 병합 전에는 보이지 않음."
+      "note": "01단계 결정(사용자님 \"넥서스로 작업해\", 2026-11-27, 항목 #223)에 따라 사람이 보는 장소는 NEXUS. NEXUS는 main 문서를 그리므로 병합 전에는 보이지 않음.",
+      "page": "design/mockup/index.html"
     }
   },
   "on_nexus": true
