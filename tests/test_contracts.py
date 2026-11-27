@@ -111,3 +111,18 @@ class ContractTests(unittest.TestCase):
         db=storage.connect(self.db);db.execute("UPDATE workspace SET removed_at=1 WHERE workspace_id='w'");db.commit();db.close()
         response,body=self.request('/api/usage/1?range=1h')
         self.assertEqual(response.status,200);self.assertIsNone(json.loads(body)['bucket']['workspaceId'])
+
+    def test_response_uses_one_database_snapshot_during_collection(self):
+        original=server.summary
+        def concurrent_summary(db,now):
+            before=db.execute('SELECT cpu_busy_pct FROM host_sample LIMIT 1').fetchone()[0]
+            writer=storage.connect(self.db)
+            try:
+                writer.execute('UPDATE host_sample SET cpu_busy_pct=99');writer.commit()
+            finally: writer.close()
+            after=db.execute('SELECT cpu_busy_pct FROM host_sample LIMIT 1').fetchone()[0]
+            if before!=after: raise AssertionError('mixed read snapshots')
+            return original(db,now)
+        with patch('dashboard.server.summary',side_effect=concurrent_summary):
+            response,body=self.request('/api/summary')
+        self.assertEqual(response.status,200)

@@ -103,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
         db=sqlite3.connect(uri,uri=True,timeout=2)
         db.row_factory=sqlite3.Row
         try:
+            # Hold a single WAL snapshot while assembling a response.
+            db.execute('BEGIN')
             if parsed.path=='/api/projects':
                 from .catalog_api import projects
                 self.json(200,projects(db)); return
