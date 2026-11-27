@@ -1,110 +1,110 @@
 # 12단계 QA 계획
 
-상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개와 SPEC 인수 조건 6개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
+상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 8개와 흐름 이동 6개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
 | TC-001 | SPEC-001 상태 요약 | Given 위험 경고 1개·주의 경고 2개가 열려 있을 때, When 요약을 열면, Then "위험"과 세 경고 이름이 보인다. Given 마지막 표본이 4분 전일 때, Then "확인 불가"와 "4분 전 값"이 보이고 "괜찮음"은 보이지 않는다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-002 | SPEC-002 현재값 카드 | Given 디스크 37%·주의 기준 80%일 때, Then 디스크 카드는 "37%, 여유 57GB, 괜찮음" | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-003 | SPEC-003 경고 열기 | Given 디스크 81%가 10분 이어질 때, Then 디스크 주의 경고가 1개 열린다. Given 같은 상태가 20분 더 이어질 때, Then 경고는 여전히 1개다. Given 주의가 열린 뒤 91%가 10분 이어질 때, Then 같은 경고가 위험이 된다 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_alerts.py: 디스크 주의 유지·위험 승격 |
-| TC-004 | SPEC-004 경고 해소 | Given 디스크 주의가 열려 있고 74%가 10분 이어질 때, Then 경고가 닫히고 해소 시각이 남는다. Given 76%가 이어질 때, Then 닫히지 않는다 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_alerts.py: 디스크 74% 해소 및 76% 유지 |
-| TC-005 | SPEC-005 OOM 즉시 위험 | Given oom_kill이 0→1이 될 때, Then 같은 분에 "메모리 위험: 강제 종료 1회"가 열린다 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_alerts.py: OOM 0→1 즉시 위험과 건수 |
+| TC-003 | SPEC-003 경고 열기 | Given 디스크 81%가 10분 이어질 때, Then 디스크 주의 경고가 1개 열린다. Given 같은 상태가 20분 더 이어질 때, Then 경고는 여전히 1개다. Given 주의가 열린 뒤 91%가 10분 이어질 때, Then 같은 경고가 위험이 된다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_alerts.py: 디스크 주의 유지·위험 승격 |
+| TC-004 | SPEC-004 경고 해소 | Given 디스크 주의가 열려 있고 74%가 10분 이어질 때, Then 경고가 닫히고 해소 시각이 남는다. Given 76%가 이어질 때, Then 닫히지 않는다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_alerts.py: 디스크 74% 해소 및 76% 유지 |
+| TC-005 | SPEC-005 OOM 즉시 위험 | Given oom_kill이 0→1이 될 때, Then 같은 분에 "메모리 위험: 강제 종료 1회"가 열린다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_alerts.py: OOM 0→1 즉시 위험과 건수 |
 | TC-006 | SPEC-006 경고 목록·이력 | Given 경고 3개가 열렸다 닫혔을 때, Then 이력에 3줄이 최근 순으로 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-007 | SPEC-007 디스크 소진 예상일 | Given 지난 7일 하루 1GB씩 늘고 사용 19GB/90GB일 때, Then 예상일은 약 62일 뒤다. Given 기록이 2일일 때, Then "판단 보류(기록 2일)" | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-008 | SPEC-008 디스크 내역 | Given `/tmp` 7.6G·작업공간 15.6G·사용 33G일 때, Then `/tmp`가 약 23%로 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
+| TC-008 | SPEC-008 디스크 내역 | Given `/tmp` 7.6G·작업공간 15.6G·사용 33G일 때, Then `/tmp`가 약 23%로 보인다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_disk_api.py 및 tests/browser_walk.mjs: 임시 파일 7.6GB/33GB 약 23% |
 | TC-009 | SPEC-010 호스트 표본 수집 | Given 수집기가 5분 멈췄을 때, Then 그 5분은 행이 없고 그래프에서 끊겨 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-010 | SPEC-011 프로세스 귀속 | Given cwd가 `~/.orca/bots/bot-3`인 claude 프로세스, Then 그 CPU·RSS는 봇 실장님 버킷에 들어간다. Given cwd가 `/`인 `orca-provider-e`의 자식이 `~/orca/workspaces/orca-seoul-dashboard/ddd`에 있을 때, Then 자식은 `ddd`, 부모는 "Orca 공통" | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-011 | SPEC-012 보관·집계·삭제 | Given 15일 전 원본이 있을 때, When 삭제가 돌면, Then 원본은 없고 그 시간의 집계는 남는다 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_retention.py: 원본 삭제와 시간 집계 보존 |
+| TC-011 | SPEC-012 보관·집계·삭제 | Given 15일 전 원본이 있을 때, When 삭제가 돌면, Then 원본은 없고 그 시간의 집계는 남는다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_retention.py: 원본 삭제와 시간 집계 보존 |
 | TC-012 | SPEC-013 추이 조회 | Given 기간 7d, Then CPU 계열 점은 1,008개 이하이고 수집기가 멈춘 구간은 null이다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-013 | SPEC-014 작업공간별 자원 순위 | Given 지난 1시간 봇 실장님이 CPU 40%로 가장 높을 때, Then 1위에 실장님이 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-014 | SPEC-015 폴더 크기 측정 | Given `/tmp`를 측정할 때 다른 사용자 파일이 있으면, Then 읽을 수 있는 부분 합과 `partial`이 남는다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-015 | SPEC-016 지난 기록 채우기 | Given sa20~sa27이 있을 때, Then 7d 그래프가 첫날부터 10분 간격으로 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-016 | SPEC-017 실패한 서비스 목록 | Given 실패 서비스 1개, Then 경고 화면에 이름과 실패 시각이 보이고 상태 판정은 바뀌지 않는다 | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-017 | SPEC-018 서버 정리 기록 | Given 파일에 시험 실행 1줄만 있을 때, Then "아직 실제 정리 없음"과 "시험 실행 MM-DD HH:mm, 지울 예정 1.1GB"가 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
+| TC-017 | SPEC-018 서버 정리 기록 | Given 파일에 시험 실행 1줄만 있을 때, Then "아직 실제 정리 없음"과 "시험 실행 MM-DD HH:mm, 지울 예정 1.1GB"가 보인다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_jobs.py 및 tests/browser_walk.mjs: 시험 실행만 있을 때 안내 |
 | TC-018 | SPEC-019 수집기 상태 | Given Orca CLI가 실패했을 때, Then 카탈로그 작업에 `orca_cli_failed`와 마지막 성공 시각이 보인다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-019 | SPEC-020 카탈로그 갱신 | Given marong2에 작업공간 3개와 bare 저장소가 있을 때, Then marong2 아래 작업공간 3개가 보인다. Given 작업공간이 목록에서 빠질 때, Then 5분 안에 "사라짐"으로 바뀌고 지난 자원 기록은 남는다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-020 | SPEC-021 프로젝트 목록·풋프린트 | Given siljang.ai 작업공간 경로의 Claude 세션 폴더가 있을 때, Then siljang.ai 풋프린트에 그 크기가 더해지고 경로가 목록에 있다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-021 | SPEC-022 봇 목록·연결 | Given 표에 마롱이→marong2가 있을 때, Then 마롱이 줄에 marong2가 보이고, 표에 없는 외주가는 "연결 안 됨" | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-022 | SPEC-030 폴더 목록 | Given 루트 안 `.env` 파일, Then 목록에 없다. Given `../../.ssh`, Then 입력 오류. Given 루트 밖을 가리키는 링크 `docs`, Then 목록에는 링크로 보이고 열면 "열 수 없는 경로" | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-023 | SPEC-031 파일 미리보기 | Given 2MB 로그, Then "1MB가 넘어 내용을 보이지 않음"과 크기가 보인다. Given `token.json`, Then "열 수 없는 경로" | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-024 | SPEC-032 읽기 전용 요청만 | Given POST 요청, Then 405와 Allow 헤더 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_server.py: POST 405와 Allow |
+| TC-024 | SPEC-032 읽기 전용 요청만 | Given POST 요청, Then 405와 Allow 헤더 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_server.py: POST 405와 Allow |
 | TC-025 | SPEC-040 주소 바인딩과 방화벽 | Given 허용 목록 밖 tailnet 기기, Then 연결이 시간 초과로 끝난다. Given eth0 공인 주소로 접속, Then 연결되지 않는다 | api / agent | gate | not run | 개발 서버 미실행 |
-| TC-026 | SPEC-041 Host 이름 확인 | Given 허용 기기의 브라우저가 다른 사이트에서 DNS rebinding으로 이 주소를 부를 때(Host가 다른 이름), Then 421이고 데이터가 나가지 않는다 | api / agent | gate | pass | 개발 서버 f21a804, tests/test_contracts.py: 14개 API의 다른 Host 421 및 데이터 미노출 |
+| TC-026 | SPEC-041 Host 이름 확인 | Given 허용 기기의 브라우저가 다른 사이트에서 DNS rebinding으로 이 주소를 부를 때(Host가 다른 이름), Then 421이고 데이터가 나가지 않는다 | api / agent | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py: 14개 API의 다른 Host 421 및 데이터 미노출 |
 
 ## API 응답·화면 상태·흐름 이동
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-027 | API-001#200 | /api/summary의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-028 | API-001#421 | /api/summary의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-029 | API-001#503 | /api/summary의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-030 | API-001#default | /api/summary의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-031 | API-002#200 | /api/metrics의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-032 | API-002#400 | /api/metrics의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-033 | API-002#421 | /api/metrics의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-034 | API-002#503 | /api/metrics의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-035 | API-002#default | /api/metrics의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-036 | API-003#200 | /api/usage의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-037 | API-003#400 | /api/usage의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-038 | API-003#421 | /api/usage의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-039 | API-003#503 | /api/usage의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-040 | API-003#default | /api/usage의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-041 | API-004#200 | /api/usage/{bucketId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-042 | API-004#400 | /api/usage/{bucketId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-043 | API-004#404 | /api/usage/{bucketId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-044 | API-004#421 | /api/usage/{bucketId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-045 | API-004#503 | /api/usage/{bucketId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-046 | API-004#default | /api/usage/{bucketId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-047 | API-005#200 | /api/disk의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-048 | API-005#421 | /api/disk의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-049 | API-005#503 | /api/disk의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-050 | API-005#default | /api/disk의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-051 | API-006#200 | /api/alerts의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-052 | API-006#400 | /api/alerts의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-053 | API-006#421 | /api/alerts의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-054 | API-006#503 | /api/alerts의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-055 | API-006#default | /api/alerts의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-056 | API-007#200 | /api/services/failed의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-057 | API-007#421 | /api/services/failed의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-058 | API-007#503 | /api/services/failed의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-059 | API-007#default | /api/services/failed의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-060 | API-008#200 | /api/projects의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-061 | API-008#421 | /api/projects의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-062 | API-008#503 | /api/projects의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-063 | API-008#default | /api/projects의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-064 | API-009#200 | /api/projects/{repoId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-065 | API-009#400 | /api/projects/{repoId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-066 | API-009#404 | /api/projects/{repoId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-067 | API-009#421 | /api/projects/{repoId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-068 | API-009#503 | /api/projects/{repoId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-069 | API-009#default | /api/projects/{repoId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-070 | API-010#200 | /api/bots의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-071 | API-010#421 | /api/bots의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-072 | API-010#503 | /api/bots의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-073 | API-010#default | /api/bots의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-074 | API-011#200 | /api/browse/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-075 | API-011#400 | /api/browse/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-076 | API-011#404 | /api/browse/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-077 | API-011#421 | /api/browse/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-078 | API-011#503 | /api/browse/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-079 | API-011#default | /api/browse/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-080 | API-012#200 | /api/preview/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-081 | API-012#400 | /api/preview/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-082 | API-012#404 | /api/preview/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-083 | API-012#421 | /api/preview/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-084 | API-012#503 | /api/preview/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-085 | API-012#default | /api/preview/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-086 | API-013#200 | /api/image/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-087 | API-013#400 | /api/image/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-088 | API-013#404 | /api/image/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-089 | API-013#415 | /api/image/{rootId}의 415 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-090 | API-013#421 | /api/image/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-091 | API-013#503 | /api/image/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-092 | API-013#default | /api/image/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
-| TC-093 | API-014#200 | /api/collector의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-094 | API-014#421 | /api/collector의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-095 | API-014#503 | /api/collector의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 200 JSON은 스키마 비교 |
-| TC-096 | API-014#default | /api/collector의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 f21a804, tests/test_contracts.py; 오류 500은 주입 |
+| TC-027 | API-001#200 | /api/summary의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-028 | API-001#421 | /api/summary의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-029 | API-001#503 | /api/summary의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-030 | API-001#default | /api/summary의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-031 | API-002#200 | /api/metrics의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-032 | API-002#400 | /api/metrics의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-033 | API-002#421 | /api/metrics의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-034 | API-002#503 | /api/metrics의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-035 | API-002#default | /api/metrics의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-036 | API-003#200 | /api/usage의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-037 | API-003#400 | /api/usage의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-038 | API-003#421 | /api/usage의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-039 | API-003#503 | /api/usage의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-040 | API-003#default | /api/usage의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-041 | API-004#200 | /api/usage/{bucketId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-042 | API-004#400 | /api/usage/{bucketId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-043 | API-004#404 | /api/usage/{bucketId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-044 | API-004#421 | /api/usage/{bucketId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-045 | API-004#503 | /api/usage/{bucketId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-046 | API-004#default | /api/usage/{bucketId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-047 | API-005#200 | /api/disk의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-048 | API-005#421 | /api/disk의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-049 | API-005#503 | /api/disk의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-050 | API-005#default | /api/disk의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-051 | API-006#200 | /api/alerts의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-052 | API-006#400 | /api/alerts의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-053 | API-006#421 | /api/alerts의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-054 | API-006#503 | /api/alerts의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-055 | API-006#default | /api/alerts의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-056 | API-007#200 | /api/services/failed의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-057 | API-007#421 | /api/services/failed의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-058 | API-007#503 | /api/services/failed의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-059 | API-007#default | /api/services/failed의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-060 | API-008#200 | /api/projects의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-061 | API-008#421 | /api/projects의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-062 | API-008#503 | /api/projects의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-063 | API-008#default | /api/projects의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-064 | API-009#200 | /api/projects/{repoId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-065 | API-009#400 | /api/projects/{repoId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-066 | API-009#404 | /api/projects/{repoId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-067 | API-009#421 | /api/projects/{repoId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-068 | API-009#503 | /api/projects/{repoId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-069 | API-009#default | /api/projects/{repoId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-070 | API-010#200 | /api/bots의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-071 | API-010#421 | /api/bots의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-072 | API-010#503 | /api/bots의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-073 | API-010#default | /api/bots의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-074 | API-011#200 | /api/browse/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-075 | API-011#400 | /api/browse/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-076 | API-011#404 | /api/browse/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-077 | API-011#421 | /api/browse/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-078 | API-011#503 | /api/browse/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-079 | API-011#default | /api/browse/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-080 | API-012#200 | /api/preview/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-081 | API-012#400 | /api/preview/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-082 | API-012#404 | /api/preview/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-083 | API-012#421 | /api/preview/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-084 | API-012#503 | /api/preview/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-085 | API-012#default | /api/preview/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-086 | API-013#200 | /api/image/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-087 | API-013#400 | /api/image/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-088 | API-013#404 | /api/image/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-089 | API-013#415 | /api/image/{rootId}의 415 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-090 | API-013#421 | /api/image/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-091 | API-013#503 | /api/image/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-092 | API-013#default | /api/image/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
+| TC-093 | API-014#200 | /api/collector의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-094 | API-014#421 | /api/collector의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-095 | API-014#503 | /api/collector의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-096 | API-014#default | /api/collector의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 8c4854d, tests/test_contracts.py; 오류 500은 주입 |
 | TC-097 | SCR-001#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-098 | SCR-001#warning | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-099 | SCR-001#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
@@ -207,8 +207,8 @@
 | TC-196 | FL-001-server-status e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
 | TC-197 | FL-001-server-status e5 | 흐름 이동을 확인한다: C e5@--> D{마지막 표본이<br/>3분 이내?<br/>REQ-067} | agent | gate | not run | 개발 서버 미실행 |
 | TC-198 | FL-001-server-status e6 | 흐름 이동을 확인한다: D e6@-->\|아니오\| E[확인 불가 판정<br/>n분 전 값 표시] | agent | gate | not run | 개발 서버 미실행 |
-| TC-199 | FL-001-server-status e7 | 흐름 이동을 확인한다: D e7@-->\|예\| F[한 줄 판정<br/>괜찮음·주의·위험<br/>REQ-045] | agent | gate | not run | 개발 서버 미실행 |
-| TC-200 | FL-001-server-status e8 | 흐름 이동을 확인한다: F e8@--> G[CPU·메모리·디스크<br/>현재값 카드<br/>REQ-020] | agent | gate | not run | 개발 서버 미실행 |
+| TC-199 | FL-001-server-status e7 | 흐름 이동을 확인한다: D e7@-->\|예\| F[한 줄 판정<br/>괜찮음·주의·위험<br/>REQ-045] | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs 및 상태 화면 캡처: 실제 표본의 현재 판정 |
+| TC-200 | FL-001-server-status e8 | 흐름 이동을 확인한다: F e8@--> G[CPU·메모리·디스크<br/>현재값 카드<br/>REQ-020] | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs 및 상태 화면 캡처: 현재값 카드 |
 | TC-201 | FL-001-server-status e9 | 흐름 이동을 확인한다: E e9@--> G | agent | gate | not run | 개발 서버 미실행 |
 | TC-202 | FL-001-server-status e10 | 흐름 이동을 확인한다: G e10@--> H{열린 경고가<br/>있나?} | agent | gate | not run | 개발 서버 미실행 |
 | TC-203 | FL-001-server-status e11 | 흐름 이동을 확인한다: H e11@-->\|없음\| Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
@@ -229,7 +229,7 @@
 | TC-218 | FL-002-disk-need e10 | 흐름 이동을 확인한다: G e10@--> H | agent | gate | not run | 개발 서버 미실행 |
 | TC-219 | FL-002-disk-need e11 | 흐름 이동을 확인한다: H e11@--> I[마지막 서버 정리<br/>시각·지운 양<br/>REQ-032·033] | agent | gate | not run | 개발 서버 미실행 |
 | TC-220 | FL-002-disk-need e12 | 흐름 이동을 확인한다: I e12@--> J{큰 항목이<br/>프로젝트인가?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-221 | FL-002-disk-need e13 | 흐름 이동을 확인한다: J e13@-->\|예\| K[프로젝트 풋프린트로<br/>FL-004] | agent | gate | not run | 개발 서버 미실행 |
+| TC-221 | FL-002-disk-need e13 | 흐름 이동을 확인한다: J e13@-->\|예\| K[프로젝트 풋프린트로<br/>FL-004] | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs: 주입한 디스크 프로젝트에서 상세로 이동 |
 | TC-222 | FL-002-disk-need e14 | 흐름 이동을 확인한다: J e14@-->\|귀속 불명·시스템\| L[크기만 보기<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
 | TC-223 | FL-002-disk-need e15 | 흐름 이동을 확인한다: K e15@--> Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
 | TC-224 | FL-002-disk-need e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
@@ -249,7 +249,7 @@
 | TC-238 | FL-003-who-uses e14 | 흐름 이동을 확인한다: I e14@--> L[Orca 공통·시스템·<br/>수집기 자신<br/>REQ-031] | agent | gate | not run | 개발 서버 미실행 |
 | TC-239 | FL-003-who-uses e15 | 흐름 이동을 확인한다: K e15@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
 | TC-240 | FL-003-who-uses e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
-| TC-241 | FL-004-project-footprint e1 | 흐름 이동을 확인한다: A([프로젝트 화면 열기]) e1@--> B{보기 고르기} | agent | gate | not run | 개발 서버 미실행 |
+| TC-241 | FL-004-project-footprint e1 | 흐름 이동을 확인한다: A([프로젝트 화면 열기]) e1@--> B{보기 고르기} | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs: 프로젝트·봇 보기 전환 |
 | TC-242 | FL-004-project-footprint e2 | 흐름 이동을 확인한다: B e2@-->\|프로젝트별\| C[프로젝트 목록<br/>풋프린트 크기순<br/>REQ-001·005] | agent | gate | not run | 개발 서버 미실행 |
 | TC-243 | FL-004-project-footprint e3 | 흐름 이동을 확인한다: B e3@-->\|봇별\| D[봇 목록<br/>홈 크기·연결 프로젝트<br/>REQ-002·003·004] | agent | gate | not run | 개발 서버 미실행 |
 | TC-244 | FL-004-project-footprint e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
@@ -260,7 +260,7 @@
 | TC-249 | FL-004-project-footprint e9 | 흐름 이동을 확인한다: G e9@-->\|예\| H[보관·history 보이기<br/>REQ-007] | agent | gate | not run | 개발 서버 미실행 |
 | TC-250 | FL-004-project-footprint e10 | 흐름 이동을 확인한다: G e10@-->\|아니오\| I[경로 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
 | TC-251 | FL-004-project-footprint e11 | 흐름 이동을 확인한다: H e11@--> I | agent | gate | not run | 개발 서버 미실행 |
-| TC-252 | FL-004-project-footprint e12 | 흐름 이동을 확인한다: I e12@--> J[폴더 보기로<br/>FL-005] | agent | gate | not run | 개발 서버 미실행 |
+| TC-252 | FL-004-project-footprint e12 | 흐름 이동을 확인한다: I e12@--> J[폴더 보기로<br/>FL-005] | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs: 프로젝트 경로에서 폴더로 이동 |
 | TC-253 | FL-004-project-footprint e13 | 흐름 이동을 확인한다: D e13@--> K[봇 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
 | TC-254 | FL-004-project-footprint e14 | 흐름 이동을 확인한다: K e14@--> J | agent | gate | not run | 개발 서버 미실행 |
 | TC-255 | FL-004-project-footprint e15 | 흐름 이동을 확인한다: C e15@--> L[귀속 불명 그룹<br/>크기만<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
@@ -274,7 +274,7 @@
 | TC-263 | FL-005-browse-preview e6 | 흐름 이동을 확인한다: D e6@--> E{무엇을 눌렀나?} | agent | gate | not run | 개발 서버 미실행 |
 | TC-264 | FL-005-browse-preview e7 | 흐름 이동을 확인한다: E e7@-->\|폴더\| A | agent | gate | not run | 개발 서버 미실행 |
 | TC-265 | FL-005-browse-preview e8 | 흐름 이동을 확인한다: E e8@-->\|파일\| F{1MB 이하 텍스트·<br/>이미지인가?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-266 | FL-005-browse-preview e9 | 흐름 이동을 확인한다: F e9@-->\|텍스트\| G[텍스트 미리보기<br/>REQ-011] | agent | gate | not run | 개발 서버 미실행 |
+| TC-266 | FL-005-browse-preview e9 | 흐름 이동을 확인한다: F e9@-->\|텍스트\| G[텍스트 미리보기<br/>REQ-011] | agent | gate | pass | 개발 서버 8c4854d, tests/browser_walk.mjs: README 텍스트 원문 미리보기 |
 | TC-267 | FL-005-browse-preview e10 | 흐름 이동을 확인한다: F e10@-->\|이미지\| H[이미지 미리보기<br/>REQ-012] | agent | gate | not run | 개발 서버 미실행 |
 | TC-268 | FL-005-browse-preview e11 | 흐름 이동을 확인한다: F e11@-->\|아니오\| I[이름·크기·<br/>변경 시각만<br/>REQ-013] | agent | gate | not run | 개발 서버 미실행 |
 | TC-269 | FL-005-browse-preview e12 | 흐름 이동을 확인한다: G e12@--> Z([끝, 바꾸기·내려받기 없음<br/>REQ-017]) | agent | gate | not run | 개발 서버 미실행 |
