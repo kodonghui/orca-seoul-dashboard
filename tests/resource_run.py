@@ -30,6 +30,8 @@ def process_tree(root):
 
 
 def main():
+    def terminate(signum,frame): raise KeyboardInterrupt()
+    signal.signal(signal.SIGTERM,terminate)
     parser=argparse.ArgumentParser();parser.add_argument('--seconds',type=int,default=3600);parser.add_argument('--output',required=True);args=parser.parse_args()
     if args.seconds<60: raise SystemExit('minimum 60 seconds')
     with tempfile.TemporaryDirectory(prefix='seoul-resource-') as temp:

@@ -9,6 +9,18 @@ from pathlib import Path
 from . import storage
 
 
+def open_directory(path):
+    """Open each directory component without following symlinks."""
+    fd=os.open('/',os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+    try:
+        for part in Path(os.path.abspath(path)).parts[1:]:
+            child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC|os.O_NOFOLLOW,dir_fd=fd)
+            os.close(fd);fd=child
+        return fd
+    except BaseException:
+        os.close(fd);raise
+
+
 def measure(path, timeout=600, clock=time.monotonic):
     deadline=clock()+timeout
     try:
@@ -17,22 +29,46 @@ def measure(path, timeout=600, clock=time.monotonic):
         return 'gone',None,None,None
     except OSError:
         return 'partial',0,0,None
-    size=count=0; newest=None; partial=False
-    todo=[str(path)]
-    while todo:
-        if clock()>deadline: return 'timeout',None,None,None
-        current=todo.pop()
+    size=root.st_size;count=1;newest=root.st_mtime;partial=False
+    if not stat.S_ISDIR(root.st_mode):
+        return 'ok',size,count,int(newest)
+    stack=[]
+    try:
         try:
-            info=os.lstat(current)
-            if info.st_dev != root.st_dev: continue
-            size+=info.st_size; count+=1
-            newest=max(newest or info.st_mtime,info.st_mtime)
-            if stat.S_ISDIR(info.st_mode):
-                with os.scandir(current) as scan:
-                    todo.extend(entry.path for entry in scan)
+            fd=open_directory(path); info=os.fstat(fd)
+            if (info.st_dev,info.st_ino)!=(root.st_dev,root.st_ino):
+                os.close(fd);return 'partial',0,0,None
+            stack.append((fd,os.scandir(fd)))
         except OSError:
-            partial=True
-    return ('partial' if partial else 'ok'),size,count,int(newest) if newest is not None else None
+            return 'partial',0,0,None
+        while stack:
+            if clock()>deadline:return 'timeout',None,None,None
+            fd,entries=stack[-1]
+            try:
+                entry=next(entries)
+            except StopIteration:
+                entries.close();os.close(fd);stack.pop();continue
+            except OSError:
+                partial=True;entries.close();os.close(fd);stack.pop();continue
+            try:
+                info=entry.stat(follow_symlinks=False)
+                if info.st_dev != root.st_dev:continue
+                size+=info.st_size;count+=1;newest=max(newest,info.st_mtime)
+                if stat.S_ISDIR(info.st_mode):
+                    if len(stack)>=256:
+                        partial=True;continue
+                    child=os.open(entry.name,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC|os.O_NOFOLLOW,dir_fd=fd)
+                    opened=os.fstat(child)
+                    if (opened.st_dev,opened.st_ino)!=(info.st_dev,info.st_ino):
+                        os.close(child);partial=True;continue
+                    try: stack.append((child,os.scandir(child)))
+                    except BaseException: os.close(child);raise
+            except OSError:
+                partial=True
+        return ('partial' if partial else 'ok'),size,count,int(newest)
+    finally:
+        for fd,entries in stack:
+            entries.close();os.close(fd)
 
 
 def targets(db):

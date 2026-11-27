@@ -54,8 +54,8 @@ try {
  await pageCheck();await screenshot('status-1366.png');
  if(process.env.PAGE_CHECK){
    const checks=[['status',"document.querySelector('#view .verdict')!==null"],['resources',"document.querySelector('#view h1')?.textContent==='자원'"],['bucket/'+usage.items[0].bucketId,`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`],['disk',"document.querySelector('#view h1')?.textContent==='디스크'"],['projects',"document.querySelector('#view h1')?.textContent==='프로젝트와 봇'"],['project/'+encodeURIComponent(project.repoId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`],['browse/'+encodeURIComponent(work.workspaceId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`],['preview/'+encodeURIComponent(work.workspaceId)+'/README.md',"document.querySelector('#view h1')?.textContent==='README.md'"],['alerts',"document.querySelector('#view h1')?.textContent==='경고'"],['collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'"]];
-   for(const width of [393,1366]){
-     await call('Emulation.setDeviceMetricsOverride',{width,height:width===393?852:900,deviceScaleFactor:1,mobile:width===393});
+   for(const width of [360,393,768,1024,1366,1440]){
+     await call('Emulation.setDeviceMetricsOverride',{width,height:width<=393?852:900,deviceScaleFactor:1,mobile:width<=767});
      for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);await pageCheck()}
    }
  }

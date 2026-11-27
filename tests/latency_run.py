@@ -13,6 +13,8 @@ from urllib.request import urlopen
 
 
 def main():
+    def terminate(signum,frame): raise KeyboardInterrupt()
+    signal.signal(signal.SIGTERM,terminate)
     parser=argparse.ArgumentParser();parser.add_argument('--requests',type=int,default=20);parser.add_argument('--interval',type=float,default=30);parser.add_argument('--output',required=True);args=parser.parse_args()
     if args.requests<20 or args.interval<30: raise SystemExit('Need at least 20 requests at 30-second intervals')
     with tempfile.TemporaryDirectory(prefix='seoul-latency-') as temp:

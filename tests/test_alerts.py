@@ -54,3 +54,24 @@ class AlertsTests(unittest.TestCase):
             alerts.evaluate(db,1800)
             self.assertEqual(db.execute('SELECT resolved_at FROM alert').fetchone()[0],1800)
             db.close()
+
+    def test_invalid_rule_is_skipped_and_psi_hysteresis(self):
+        from dashboard import settings
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db');config=settings.load(settings.DEFAULT)
+            config['rules']['disk_used_pct']['warning']='bad'
+            rules,invalid=settings.rules(config);self.assertIn('disk_used_pct',invalid)
+            for m in range(6):
+                db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_avail_bytes,psi_mem_some_avg60,psi_mem_full_avg60) VALUES(?,?,?,?,?)',(m*60,91,9,11,0))
+            db.commit();alerts.evaluate(db,300,rules)
+            self.assertIsNone(db.execute("SELECT * FROM alert WHERE rule_id='disk_used_pct'").fetchone())
+            self.assertEqual(db.execute("SELECT level FROM alert WHERE rule_id='psi_memory'").fetchone()[0],'warning')
+            for m in range(6,17):db.execute('INSERT INTO host_sample(ts,psi_mem_some_avg60,psi_mem_full_avg60) VALUES(?,?,?)',(m*60,7,0))
+            db.commit();alerts.evaluate(db,960,rules)
+            self.assertEqual(db.execute("SELECT resolved_at FROM alert WHERE rule_id='psi_memory'").fetchone()[0],960);db.close()
+
+    def test_oom_counter_reset_does_not_open_alert(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute('INSERT INTO host_sample(ts,oom_kill_total) VALUES(?,?)',(0,10));db.execute('INSERT INTO host_sample(ts,oom_kill_total) VALUES(?,?)',(60,1));db.commit()
+            alerts.evaluate(db,60);self.assertIsNone(db.execute("SELECT * FROM alert WHERE rule_id='oom_kill'").fetchone());db.close()

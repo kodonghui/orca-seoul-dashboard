@@ -58,7 +58,7 @@ async function projects(){
 }
 async function project(id){
  const d=await get('/api/projects/'+id);
- const row=x=>`<div class="row"><span>${x.workspaceId?link('browse/'+encodeURIComponent(x.workspaceId),x.label):esc(x.label)}</span><span>${bytes(x.bytes)}</span><span class="meta path">${esc(x.path)} · ${x.archived?'보관 · ':''}${esc(x.status)} · 측정 ${tm(x.measuredAt)}</span></div>`;
+ const row=x=>`<div class="row"><span>${x.workspaceId?link('browse/'+encodeURIComponent(x.workspaceId),x.label):esc(x.label)}</span><span>${bytes(x.bytes)}</span><span class="meta path">${esc(x.path)}</span><span class="meta">${x.archived?'보관 · ':''}${esc(x.status)} · 측정 ${tm(x.measuredAt)}</span></div>`;
  const active=d.paths.filter(x=>!x.archived).map(row).join('')||'측정 전', archived=d.paths.filter(x=>x.archived).map(row).join('')||'없음';
  const bots=d.bots.map(x=>`<div class="row"><span>${esc(x.name)}</span></div>`).join('')||'연결된 봇 없음';
  return `<div class="stack">${link('projects','← 프로젝트')}<h1 class="title">${esc(d.project.name)}</h1><div class="panel"><h2>풋프린트 ${bytes(d.footprintBytes)}</h2>${active}</div><div class="panel"><h2>보관된 작업공간</h2>${archived}</div><div class="panel"><h2>이 프로젝트를 맡은 봇</h2>${bots}<p class="note">봇 홈 크기는 풋프린트 합계에 포함하지 않습니다.</p></div></div>`
