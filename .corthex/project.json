@@ -3,13 +3,17 @@
   "title": "서울 서버 대시보드",
   "team": false,
   "language": "ko",
-  "records": { "kind": "git", "location": "docs/records/" },
+  "records": {
+    "kind": "git",
+    "location": "docs/records/"
+  },
   "stages": {
     "01-domain": {
-      "human": "github",
+      "human": "nexus",
       "source": "docs/01-domain/",
       "truth": "source",
-      "note": "기본 human view는 Miro 이벤트 스토밍 보드지만, 이번 단계 지시(외주가 전달, 2026-11-27)가 저장소 문서와 draft PR을 요구해 one-pass draft로 쓰고 PR에서 검토한다. Miro 보드는 만들기 전에 사용자님께 묻는다(되돌릴 수 없는 생성). 사용자님이 다른 도구를 고르면 결정으로 기록하고 이 note를 고친다."
+      "note": "사용자님 \"넥서스로 작업해 넥서스 안들어가지면 대기해봐\"(2026-11-27, 항목 #223, 외주가 전달)에 따라 사람이 보는 장소를 NEXUS로 정함. NEXUS는 기본 브랜치의 문서를 그리므로 병합 전에는 보이지 않음. Miro 보드는 만들지 않음."
     }
-  }
+  },
+  "on_nexus": true
 }
