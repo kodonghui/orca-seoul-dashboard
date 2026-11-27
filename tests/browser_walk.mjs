@@ -27,7 +27,7 @@ try {
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
- async function waitFor(expression){for(let i=0;i<120;i++){if(await evaluate(expression))return;await delay(100)}throw Error('page state timed out: '+expression)}
+ async function waitFor(expression,attempts=120){for(let i=0;i<attempts;i++){if(await evaluate(expression))return;await delay(100)}throw Error('page state timed out: '+expression)}
  async function clickHref(href){const target=await evaluate(`routeUrl(${JSON.stringify(href.slice(1))})`),h=JSON.stringify(target);await waitFor(`Array.from(document.querySelectorAll('a')).some(a=>a.getAttribute('href')===${h} && a.getClientRects().length)`);await evaluate(`Array.from(document.querySelectorAll('a')).find(a=>a.getAttribute('href')===${h} && a.getClientRects().length).click()`);await waitFor(`location.pathname+location.search===${h}`);await waitFor("!document.querySelector('#view .msg') && !document.querySelector('#view .panel')?.textContent.includes('불러오는 중입니다')");}
  await call('Emulation.setDeviceMetricsOverride',{width:393,height:852,deviceScaleFactor:1,mobile:true});
  await waitFor("document.querySelector('#view .verdict') !== null");
@@ -72,6 +72,12 @@ try {
  if(sortedSizes.some((n,i)=>i && sortedSizes[i-1]<n))throw Error('folder size sorting failed');
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
  const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
+ if(await evaluate("!!document.querySelector('#view a[download], #view button[data-delete], #view button[data-save]')"))throw Error('preview exposes a write or download action');
+ await clickHref('#browse/'+encodeURIComponent(work.workspaceId));
+ for(const folder of ['docs','docs/12-qa','docs/12-qa/runs','docs/12-qa/runs/2026-11-27-preview-2'])await clickHref('#browse/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent(folder));
+ await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent('docs/12-qa/runs/2026-11-27-preview-2/status-393.png'));
+ await waitFor("document.querySelector('#view img')?.complete && document.querySelector('#view img').naturalWidth>0");
+
  await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");await clickHref('#collector');await waitFor("document.querySelector('#view h1')?.textContent==='수집기 상태'");
  const collectorApi=await (await fetch(url+'/api/collector')).json();if(collectorApi.jobs.length!==10)throw Error('collector job count incorrect');await waitFor("document.querySelector('#view')?.textContent.includes('호스트 표본')");
@@ -109,7 +115,9 @@ try {
  const exampleCards={...summary.cards,disk:{...summary.cards.disk,usedPct:37,availBytes:57*1073741824,level:'ok'}};
  await injected(200,{...summary,status:'ok',unknownReason:null,reasons:[],openAlerts:[],cards:exampleCards},'37.0%');
  await waitFor("Array.from(document.querySelectorAll('#view .card')).some(e=>e.textContent.includes('디스크') && e.textContent.includes('37.0%') && e.textContent.includes('57.0GB') && e.textContent.includes('괜찮음'))");
- await injected(200,{...summary,status:'warning',reasons:[{name:'디스크 주의'}],openAlerts:[{name:'디스크 주의',level:'warning',ruleId:'disk_used_pct',openedAt:new Date().toISOString()}]},'디스크 주의');
+ const warningCards={...summary.cards,disk:{...summary.cards.disk,level:'warning'}};
+ await injected(200,{...summary,status:'warning',reasons:[{name:'디스크 주의'}],cards:warningCards,openAlerts:[{name:'디스크 주의',level:'warning',ruleId:'disk_used_pct',openedAt:new Date().toISOString()}]},'디스크 주의');
+ await waitFor("document.querySelector('#view .verdict .big')?.textContent==='주의' && Array.from(document.querySelectorAll('#view .card')).some(e=>e.textContent.includes('디스크') && e.textContent.includes('주의'))");
  if(!await evaluate("!!(document.querySelector('#view .panel').compareDocumentPosition(document.querySelector('#view .cards')) & Node.DOCUMENT_POSITION_FOLLOWING)"))throw Error('open alerts must precede cards');
  await injected(421,problem(421,'이 주소로는 열 수 없습니다'),'이 주소로는 열 수 없습니다');
  await waitFor("document.querySelector('#view').textContent.includes('orca-seoul.tail59da22.ts.net:8790')");
@@ -147,6 +155,7 @@ try {
   ['/collector','/api/collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'",false]
  ];
  for(const [route,endpoint,condition,partial] of failures){
+  console.log('error-case',route);
   await evaluate('resourcesCache={series:null,usage:null};alertsCache={alerts:null,services:null};ready=false');
   override={status:500,body:problem(500,'오류')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});
   await evaluate(`navigate(${JSON.stringify(route)})`);
@@ -154,11 +163,22 @@ try {
   await call('Fetch.disable');override=null;
   if(partial===null)continue;
   await evaluate(`navigate(${JSON.stringify(route)})`);await waitFor(condition);
+  if(route.startsWith('/resources?'))await waitFor("resourcesCache.series && resourcesCache.usage");
+  if(route==='/alerts')await waitFor("alertsCache.alerts && alertsCache.services");
   override={status:500,body:problem(500,'오류')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});await evaluate('render(true)');
   await waitFor(partial?"document.querySelector('#view').textContent.includes('분 전 값') && document.querySelector('#view [data-retry]')":"document.querySelector('#view .stalebar [data-retry]')");
   await call('Fetch.disable');override=null;
  }
  console.log('PASS: injected initial and background errors across 10 screen types');
+ for(const [route,endpoint,condition] of failures.slice(1)){
+  console.log('preparing-case',route);
+  await evaluate('resourcesCache={series:null,usage:null};alertsCache={alerts:null,services:null};ready=false');
+  override={status:503,body:problem(503,'데이터를 준비하는 중입니다')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});
+  await evaluate(`navigate(${JSON.stringify(route)})`);await waitFor("document.querySelector('#view')?.textContent.includes('데이터를 준비하는 중입니다')");
+  await call('Fetch.disable');override=null;
+  await waitFor(`(${condition}) && !document.querySelector('#view').textContent.includes('데이터를 준비하는 중입니다')`,300);
+ }
+ console.log('PASS: nine additional preparing states automatically recover');
  const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
  console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
 } finally {
