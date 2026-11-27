@@ -38,6 +38,14 @@ class CatalogTests(unittest.TestCase):
             catalog.refresh(db,100,repo,wt,[],{},allowed_roots=[base])
             self.assertEqual(db.execute('SELECT count(*) FROM workspace').fetchone()[0],0);db.close()
 
+    def test_symlinked_base_cannot_register_external_workspace(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);outside=root/'outside';outside.mkdir();work=outside/'work';work.mkdir();base=root/'allowed';base.symlink_to(outside,target_is_directory=True)
+            db=storage.initialize(root/'db');repos=[dict(id='r',path=str(work),displayName='r',kind='git')]
+            worktrees=[dict(id='w',repoId='r',hostId='local',path=str(work),displayName='w',isBare=False)]
+            catalog.refresh(db,100,repos,worktrees,[],{},allowed_roots=[base])
+            self.assertEqual(db.execute('SELECT count(*) FROM workspace').fetchone()[0],0);db.close()
+
     def test_catalog_canonicalizes_a_valid_linked_workspace_root(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)/'allowed';base.mkdir();work=base/'work';work.mkdir();alias=base/'alias';alias.symlink_to(work,target_is_directory=True)

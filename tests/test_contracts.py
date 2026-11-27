@@ -139,6 +139,12 @@ class ContractTests(unittest.TestCase):
             response,body=self.request('/api/summary')
         self.assertEqual(response.status,200)
 
+    def test_symlinked_allowed_base_cannot_expose_folder(self):
+        base=self.db.parent/'linked-base';base.symlink_to(self.db.parent,target_is_directory=True)
+        self.srv.allowed_roots=(base,)
+        response,body=self.request('/api/browse/w?path=');self.assertEqual(response.status,404)
+        self.assertEqual(json.loads(body)['code'],'path_unavailable')
+
     def test_folder_acceptance_excludes_secret_and_confines_link(self):
         root=self.db.parent/'workspace';(root/'.env').write_text('not displayed')
         outside=self.db.parent/'outside';outside.mkdir();(outside/'file.txt').write_text('outside fixture')
