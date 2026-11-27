@@ -1,6 +1,6 @@
 # 12단계 QA 계획
 
-상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. 아래 표의 결과는 실제 게이트 실행 전이므로 모두 not run이다. API 응답별·화면 상태별 케이스와 화면 이동별 증거는 후속으로 추가해야 한다.
+상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. 아래 표의 결과는 실제 게이트 실행 전이므로 모두 not run이다. API 응답·화면 상태·흐름 이동도 아래에 나열했으며, 각 케이스의 실제 실행 증거는 아직 없다.
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,3 +30,300 @@
 | TC-024 | SPEC-032 읽기 전용 요청만 | Given POST 요청, Then 405와 Allow 헤더 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-025 | SPEC-040 주소 바인딩과 방화벽 | Given 허용 목록 밖 tailnet 기기, Then 연결이 시간 초과로 끝난다. Given eth0 공인 주소로 접속, Then 연결되지 않는다 | api / agent | gate | not run | 개발 서버 미실행 |
 | TC-026 | SPEC-041 Host 이름 확인 | Given 허용 기기의 브라우저가 다른 사이트에서 DNS rebinding으로 이 주소를 부를 때(Host가 다른 이름), Then 421이고 데이터가 나가지 않는다 | api / agent | gate | not run | 개발 서버 미실행 |
+
+## API 응답·화면 상태·흐름 이동
+
+| ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-027 | API-001#200 | /api/summary의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-028 | API-001#421 | /api/summary의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-029 | API-001#503 | /api/summary의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-030 | API-001#default | /api/summary의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-031 | API-002#200 | /api/metrics의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-032 | API-002#400 | /api/metrics의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-033 | API-002#421 | /api/metrics의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-034 | API-002#503 | /api/metrics의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-035 | API-002#default | /api/metrics의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-036 | API-003#200 | /api/usage의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-037 | API-003#400 | /api/usage의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-038 | API-003#421 | /api/usage의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-039 | API-003#503 | /api/usage의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-040 | API-003#default | /api/usage의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-041 | API-004#200 | /api/usage/{bucketId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-042 | API-004#400 | /api/usage/{bucketId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-043 | API-004#404 | /api/usage/{bucketId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-044 | API-004#421 | /api/usage/{bucketId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-045 | API-004#503 | /api/usage/{bucketId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-046 | API-004#default | /api/usage/{bucketId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-047 | API-005#200 | /api/disk의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-048 | API-005#421 | /api/disk의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-049 | API-005#503 | /api/disk의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-050 | API-005#default | /api/disk의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-051 | API-006#200 | /api/alerts의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-052 | API-006#400 | /api/alerts의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-053 | API-006#421 | /api/alerts의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-054 | API-006#503 | /api/alerts의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-055 | API-006#default | /api/alerts의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-056 | API-007#200 | /api/services/failed의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-057 | API-007#421 | /api/services/failed의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-058 | API-007#503 | /api/services/failed의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-059 | API-007#default | /api/services/failed의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-060 | API-008#200 | /api/projects의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-061 | API-008#421 | /api/projects의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-062 | API-008#503 | /api/projects의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-063 | API-008#default | /api/projects의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-064 | API-009#200 | /api/projects/{repoId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-065 | API-009#400 | /api/projects/{repoId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-066 | API-009#404 | /api/projects/{repoId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-067 | API-009#421 | /api/projects/{repoId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-068 | API-009#503 | /api/projects/{repoId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-069 | API-009#default | /api/projects/{repoId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-070 | API-010#200 | /api/bots의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-071 | API-010#421 | /api/bots의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-072 | API-010#503 | /api/bots의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-073 | API-010#default | /api/bots의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-074 | API-011#200 | /api/browse/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-075 | API-011#400 | /api/browse/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-076 | API-011#404 | /api/browse/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-077 | API-011#421 | /api/browse/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-078 | API-011#503 | /api/browse/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-079 | API-011#default | /api/browse/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-080 | API-012#200 | /api/preview/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-081 | API-012#400 | /api/preview/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-082 | API-012#404 | /api/preview/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-083 | API-012#421 | /api/preview/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-084 | API-012#503 | /api/preview/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-085 | API-012#default | /api/preview/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-086 | API-013#200 | /api/image/{rootId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-087 | API-013#400 | /api/image/{rootId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-088 | API-013#404 | /api/image/{rootId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-089 | API-013#415 | /api/image/{rootId}의 415 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-090 | API-013#421 | /api/image/{rootId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-091 | API-013#503 | /api/image/{rootId}의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-092 | API-013#default | /api/image/{rootId}의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-093 | API-014#200 | /api/collector의 200 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-094 | API-014#421 | /api/collector의 421 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-095 | API-014#503 | /api/collector의 503 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-096 | API-014#default | /api/collector의 default 응답 형태·효과를 계약과 비교한다. | api | gate | not run | 개발 서버 미실행 |
+| TC-097 | SCR-001#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-098 | SCR-001#warning | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-099 | SCR-001#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-100 | SCR-001#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-101 | SCR-001#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-102 | SCR-001#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-103 | SCR-001#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-104 | SCR-001#misdirected | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-105 | SCR-001#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-106 | SCR-002#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-107 | SCR-002#gaps | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-108 | SCR-002#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-109 | SCR-002#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-110 | SCR-002#partial-history | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-111 | SCR-002#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-112 | SCR-002#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-113 | SCR-002#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-114 | SCR-002#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-115 | SCR-002#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-116 | SCR-003#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-117 | SCR-003#removed | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-118 | SCR-003#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-119 | SCR-003#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-120 | SCR-003#not-found | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-121 | SCR-003#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-122 | SCR-003#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-123 | SCR-003#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-124 | SCR-003#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-125 | SCR-003#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-126 | SCR-004#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-127 | SCR-004#forecast-pending | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-128 | SCR-004#not-growing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-129 | SCR-004#cleanup-none | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-130 | SCR-004#breakdown-pending | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-131 | SCR-004#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-132 | SCR-004#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-133 | SCR-004#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-134 | SCR-004#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-135 | SCR-004#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-136 | SCR-005#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-137 | SCR-005#bots | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-138 | SCR-005#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-139 | SCR-005#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-140 | SCR-005#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-141 | SCR-005#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-142 | SCR-005#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-143 | SCR-005#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-144 | SCR-006#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-145 | SCR-006#measuring | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-146 | SCR-006#removed | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-147 | SCR-006#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-148 | SCR-006#not-found | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-149 | SCR-006#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-150 | SCR-006#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-151 | SCR-006#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-152 | SCR-006#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-153 | SCR-006#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-154 | SCR-007#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-155 | SCR-007#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-156 | SCR-007#truncated | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-157 | SCR-007#unavailable | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-158 | SCR-007#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-159 | SCR-007#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-160 | SCR-007#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-161 | SCR-007#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-162 | SCR-007#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-163 | SCR-007#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-164 | SCR-008#text | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-165 | SCR-008#image | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-166 | SCR-008#too-large | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-167 | SCR-008#binary | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-168 | SCR-008#image-failed | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-169 | SCR-008#unavailable | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-170 | SCR-008#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-171 | SCR-008#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-172 | SCR-008#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-173 | SCR-008#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-174 | SCR-008#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-175 | SCR-008#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-176 | SCR-009#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-177 | SCR-009#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-178 | SCR-009#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-179 | SCR-009#bad-param | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-180 | SCR-009#services-stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-181 | SCR-009#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-182 | SCR-009#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-183 | SCR-009#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-184 | SCR-009#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-185 | SCR-010#normal | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-186 | SCR-010#job-error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-187 | SCR-010#loading | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-188 | SCR-010#empty | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-189 | SCR-010#error | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-190 | SCR-010#stale | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-191 | SCR-010#preparing | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-192 | SCR-010#permission | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-193 | FL-001-server-status e1 | 흐름 이동을 확인한다: A([대시보드 주소 열기]) e1@--> B{허용 기기에서<br/>Tailscale로?<br/>REQ-050·051} | agent | gate | not run | 개발 서버 미실행 |
+| TC-194 | FL-001-server-status e2 | 흐름 이동을 확인한다: B e2@-->\|아니오\| X([연결 안 됨<br/>방화벽이 버림]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-195 | FL-001-server-status e3 | 흐름 이동을 확인한다: B e3@-->\|예\| C[상태 요약 요청] | agent | gate | not run | 개발 서버 미실행 |
+| TC-196 | FL-001-server-status e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
+| TC-197 | FL-001-server-status e5 | 흐름 이동을 확인한다: C e5@--> D{마지막 표본이<br/>3분 이내?<br/>REQ-067} | agent | gate | not run | 개발 서버 미실행 |
+| TC-198 | FL-001-server-status e6 | 흐름 이동을 확인한다: D e6@-->\|아니오\| E[확인 불가 판정<br/>n분 전 값 표시] | agent | gate | not run | 개발 서버 미실행 |
+| TC-199 | FL-001-server-status e7 | 흐름 이동을 확인한다: D e7@-->\|예\| F[한 줄 판정<br/>괜찮음·주의·위험<br/>REQ-045] | agent | gate | not run | 개발 서버 미실행 |
+| TC-200 | FL-001-server-status e8 | 흐름 이동을 확인한다: F e8@--> G[CPU·메모리·디스크<br/>현재값 카드<br/>REQ-020] | agent | gate | not run | 개발 서버 미실행 |
+| TC-201 | FL-001-server-status e9 | 흐름 이동을 확인한다: E e9@--> G | agent | gate | not run | 개발 서버 미실행 |
+| TC-202 | FL-001-server-status e10 | 흐름 이동을 확인한다: G e10@--> H{열린 경고가<br/>있나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-203 | FL-001-server-status e11 | 흐름 이동을 확인한다: H e11@-->\|없음\| Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-204 | FL-001-server-status e12 | 흐름 이동을 확인한다: H e12@-->\|있음\| I[경고 목록<br/>규칙·등급·시작 시각<br/>REQ-040·042] | agent | gate | not run | 개발 서버 미실행 |
+| TC-205 | FL-001-server-status e13 | 흐름 이동을 확인한다: I e13@--> J[경고를 눌러<br/>그 지표 추이 보기<br/>FL-003] | agent | gate | not run | 개발 서버 미실행 |
+| TC-206 | FL-001-server-status e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-207 | FL-001-server-status e15 | 흐름 이동을 확인한다: C e15@-->\|요청 실패\| K[불러오지 못함<br/>다시 시도] | agent | gate | not run | 개발 서버 미실행 |
+| TC-208 | FL-001-server-status e16 | 흐름 이동을 확인한다: K e16@--> C | agent | gate | not run | 개발 서버 미실행 |
+| TC-209 | FL-002-disk-need e1 | 흐름 이동을 확인한다: A([디스크 카드 누르기]) e1@--> B[사용률·여유·inode<br/>REQ-020] | agent | gate | not run | 개발 서버 미실행 |
+| TC-210 | FL-002-disk-need e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | not run | 개발 서버 미실행 |
+| TC-211 | FL-002-disk-need e3 | 흐름 이동을 확인한다: B e3@--> C{지난 디스크 기록이<br/>3일 이상?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-212 | FL-002-disk-need e4 | 흐름 이동을 확인한다: C e4@-->\|아니오\| D[소진 예상일<br/>판단 보류<br/>REQ-044] | agent | gate | not run | 개발 서버 미실행 |
+| TC-213 | FL-002-disk-need e5 | 흐름 이동을 확인한다: C e5@-->\|예\| E{7일 추세가<br/>늘고 있나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-214 | FL-002-disk-need e6 | 흐름 이동을 확인한다: E e6@-->\|아니오\| F[늘지 않음<br/>REQ-044] | agent | gate | not run | 개발 서버 미실행 |
+| TC-215 | FL-002-disk-need e7 | 흐름 이동을 확인한다: E e7@-->\|예\| G[90% 도달 예상일<br/>REQ-043] | agent | gate | not run | 개발 서버 미실행 |
+| TC-216 | FL-002-disk-need e8 | 흐름 이동을 확인한다: D e8@--> H[무엇이 쓰나 내역<br/>작업공간·봇·대화 기록<br/>/tmp·시스템<br/>REQ-026] | agent | gate | not run | 개발 서버 미실행 |
+| TC-217 | FL-002-disk-need e9 | 흐름 이동을 확인한다: F e9@--> H | agent | gate | not run | 개발 서버 미실행 |
+| TC-218 | FL-002-disk-need e10 | 흐름 이동을 확인한다: G e10@--> H | agent | gate | not run | 개발 서버 미실행 |
+| TC-219 | FL-002-disk-need e11 | 흐름 이동을 확인한다: H e11@--> I[마지막 서버 정리<br/>시각·지운 양<br/>REQ-032·033] | agent | gate | not run | 개발 서버 미실행 |
+| TC-220 | FL-002-disk-need e12 | 흐름 이동을 확인한다: I e12@--> J{큰 항목이<br/>프로젝트인가?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-221 | FL-002-disk-need e13 | 흐름 이동을 확인한다: J e13@-->\|예\| K[프로젝트 풋프린트로<br/>FL-004] | agent | gate | not run | 개발 서버 미실행 |
+| TC-222 | FL-002-disk-need e14 | 흐름 이동을 확인한다: J e14@-->\|귀속 불명·시스템\| L[크기만 보기<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
+| TC-223 | FL-002-disk-need e15 | 흐름 이동을 확인한다: K e15@--> Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-224 | FL-002-disk-need e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-225 | FL-003-who-uses e1 | 흐름 이동을 확인한다: A([자원 화면 열기]) e1@--> B[기간 고르기<br/>1시간·24시간<br/>7일·14일·90일] | agent | gate | not run | 개발 서버 미실행 |
+| TC-226 | FL-003-who-uses e2 | 흐름 이동을 확인한다: B e2@--> C[호스트 추이 그래프<br/>CPU·메모리·PSI<br/>네트워크<br/>REQ-024·029] | agent | gate | not run | 개발 서버 미실행 |
+| TC-227 | FL-003-who-uses e3 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e3@==> C | agent | gate | not run | 개발 서버 미실행 |
+| TC-228 | FL-003-who-uses e4 | 흐름 이동을 확인한다: C e4@--> D{기간이<br/>14일 넘나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-229 | FL-003-who-uses e5 | 흐름 이동을 확인한다: D e5@-->\|예\| E[1시간 평균·최대로<br/>보이기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-230 | FL-003-who-uses e6 | 흐름 이동을 확인한다: D e6@-->\|아니오\| F[1분 값으로 보이기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-231 | FL-003-who-uses e7 | 흐름 이동을 확인한다: E e7@--> G{빠진 구간이<br/>있나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-232 | FL-003-who-uses e8 | 흐름 이동을 확인한다: F e8@--> G | agent | gate | not run | 개발 서버 미실행 |
+| TC-233 | FL-003-who-uses e9 | 흐름 이동을 확인한다: G e9@-->\|있음\| H[빈 구간으로 표시<br/>REQ-027] | agent | gate | not run | 개발 서버 미실행 |
+| TC-234 | FL-003-who-uses e10 | 흐름 이동을 확인한다: G e10@-->\|없음\| I[작업공간별 순위<br/>CPU·메모리<br/>REQ-021·022] | agent | gate | not run | 개발 서버 미실행 |
+| TC-235 | FL-003-who-uses e11 | 흐름 이동을 확인한다: H e11@--> I | agent | gate | not run | 개발 서버 미실행 |
+| TC-236 | FL-003-who-uses e12 | 흐름 이동을 확인한다: I e12@--> J[봇·작업공간 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-237 | FL-003-who-uses e13 | 흐름 이동을 확인한다: J e13@--> K[그 작업공간 추이<br/>사라진 작업공간 포함<br/>REQ-009] | agent | gate | not run | 개발 서버 미실행 |
+| TC-238 | FL-003-who-uses e14 | 흐름 이동을 확인한다: I e14@--> L[Orca 공통·시스템·<br/>수집기 자신<br/>REQ-031] | agent | gate | not run | 개발 서버 미실행 |
+| TC-239 | FL-003-who-uses e15 | 흐름 이동을 확인한다: K e15@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-240 | FL-003-who-uses e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-241 | FL-004-project-footprint e1 | 흐름 이동을 확인한다: A([프로젝트 화면 열기]) e1@--> B{보기 고르기} | agent | gate | not run | 개발 서버 미실행 |
+| TC-242 | FL-004-project-footprint e2 | 흐름 이동을 확인한다: B e2@-->\|프로젝트별\| C[프로젝트 목록<br/>풋프린트 크기순<br/>REQ-001·005] | agent | gate | not run | 개발 서버 미실행 |
+| TC-243 | FL-004-project-footprint e3 | 흐름 이동을 확인한다: B e3@-->\|봇별\| D[봇 목록<br/>홈 크기·연결 프로젝트<br/>REQ-002·003·004] | agent | gate | not run | 개발 서버 미실행 |
+| TC-244 | FL-004-project-footprint e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
+| TC-245 | FL-004-project-footprint e5 | 흐름 이동을 확인한다: DB e5@==> D | agent | gate | not run | 개발 서버 미실행 |
+| TC-246 | FL-004-project-footprint e6 | 흐름 이동을 확인한다: C e6@--> E[프로젝트 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-247 | FL-004-project-footprint e7 | 흐름 이동을 확인한다: E e7@--> F[풋프린트 경로 목록<br/>작업공간·repository.git<br/>대화 기록 크기<br/>REQ-005·016] | agent | gate | not run | 개발 서버 미실행 |
+| TC-248 | FL-004-project-footprint e8 | 흐름 이동을 확인한다: F e8@--> G{보관된 작업공간<br/>펼치기?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-249 | FL-004-project-footprint e9 | 흐름 이동을 확인한다: G e9@-->\|예\| H[보관·history 보이기<br/>REQ-007] | agent | gate | not run | 개발 서버 미실행 |
+| TC-250 | FL-004-project-footprint e10 | 흐름 이동을 확인한다: G e10@-->\|아니오\| I[경로 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-251 | FL-004-project-footprint e11 | 흐름 이동을 확인한다: H e11@--> I | agent | gate | not run | 개발 서버 미실행 |
+| TC-252 | FL-004-project-footprint e12 | 흐름 이동을 확인한다: I e12@--> J[폴더 보기로<br/>FL-005] | agent | gate | not run | 개발 서버 미실행 |
+| TC-253 | FL-004-project-footprint e13 | 흐름 이동을 확인한다: D e13@--> K[봇 하나 누르기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-254 | FL-004-project-footprint e14 | 흐름 이동을 확인한다: K e14@--> J | agent | gate | not run | 개발 서버 미실행 |
+| TC-255 | FL-004-project-footprint e15 | 흐름 이동을 확인한다: C e15@--> L[귀속 불명 그룹<br/>크기만<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
+| TC-256 | FL-004-project-footprint e16 | 흐름 이동을 확인한다: J e16@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-257 | FL-004-project-footprint e17 | 흐름 이동을 확인한다: L e17@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-258 | FL-005-browse-preview e1 | 흐름 이동을 확인한다: A([폴더 열기]) e1@--> B{열람 루트 안이고<br/>밖을 가리키지 않나?<br/>REQ-015} | agent | gate | not run | 개발 서버 미실행 |
+| TC-259 | FL-005-browse-preview e2 | 흐름 이동을 확인한다: B e2@-->\|아니오\| X[열 수 없는 경로] | agent | gate | not run | 개발 서버 미실행 |
+| TC-260 | FL-005-browse-preview e3 | 흐름 이동을 확인한다: B e3@-->\|예\| C{대화 기록 폴더?<br/>REQ-016} | agent | gate | not run | 개발 서버 미실행 |
+| TC-261 | FL-005-browse-preview e4 | 흐름 이동을 확인한다: C e4@-->\|예\| Y[크기만 보이기] | agent | gate | not run | 개발 서버 미실행 |
+| TC-262 | FL-005-browse-preview e5 | 흐름 이동을 확인한다: C e5@-->\|아니오\| D[폴더 목록<br/>이름·크기·최근 변경<br/>제외 목록 숨김<br/>REQ-010·014] | agent | gate | not run | 개발 서버 미실행 |
+| TC-263 | FL-005-browse-preview e6 | 흐름 이동을 확인한다: D e6@--> E{무엇을 눌렀나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-264 | FL-005-browse-preview e7 | 흐름 이동을 확인한다: E e7@-->\|폴더\| A | agent | gate | not run | 개발 서버 미실행 |
+| TC-265 | FL-005-browse-preview e8 | 흐름 이동을 확인한다: E e8@-->\|파일\| F{1MB 이하 텍스트·<br/>이미지인가?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-266 | FL-005-browse-preview e9 | 흐름 이동을 확인한다: F e9@-->\|텍스트\| G[텍스트 미리보기<br/>REQ-011] | agent | gate | not run | 개발 서버 미실행 |
+| TC-267 | FL-005-browse-preview e10 | 흐름 이동을 확인한다: F e10@-->\|이미지\| H[이미지 미리보기<br/>REQ-012] | agent | gate | not run | 개발 서버 미실행 |
+| TC-268 | FL-005-browse-preview e11 | 흐름 이동을 확인한다: F e11@-->\|아니오\| I[이름·크기·<br/>변경 시각만<br/>REQ-013] | agent | gate | not run | 개발 서버 미실행 |
+| TC-269 | FL-005-browse-preview e12 | 흐름 이동을 확인한다: G e12@--> Z([끝, 바꾸기·내려받기 없음<br/>REQ-017]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-270 | FL-005-browse-preview e13 | 흐름 이동을 확인한다: H e13@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-271 | FL-005-browse-preview e14 | 흐름 이동을 확인한다: I e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-272 | FL-005-browse-preview e15 | 흐름 이동을 확인한다: X e15@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-273 | FL-005-browse-preview e16 | 흐름 이동을 확인한다: Y e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-274 | FL-006-alert-history e1 | 흐름 이동을 확인한다: A([경고 화면 열기]) e1@--> B[열린 경고<br/>등급·시작·지금 값] | agent | gate | not run | 개발 서버 미실행 |
+| TC-275 | FL-006-alert-history e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | not run | 개발 서버 미실행 |
+| TC-276 | FL-006-alert-history e3 | 흐름 이동을 확인한다: B e3@--> C[지난 90일 경고 이력<br/>발생·해소·최고값<br/>REQ-046] | agent | gate | not run | 개발 서버 미실행 |
+| TC-277 | FL-006-alert-history e4 | 흐름 이동을 확인한다: C e4@--> D{이력이 있나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-278 | FL-006-alert-history e5 | 흐름 이동을 확인한다: D e5@-->\|없음\| E[경고 없음 표시] | agent | gate | not run | 개발 서버 미실행 |
+| TC-279 | FL-006-alert-history e6 | 흐름 이동을 확인한다: D e6@-->\|있음\| F[경고 하나 누르기<br/>그 구간 추이<br/>FL-003] | agent | gate | not run | 개발 서버 미실행 |
+| TC-280 | FL-006-alert-history e7 | 흐름 이동을 확인한다: B e7@--> G[실패한 systemd 서비스<br/>목록<br/>REQ-030] | agent | gate | not run | 개발 서버 미실행 |
+| TC-281 | FL-006-alert-history e8 | 흐름 이동을 확인한다: G e8@--> H{실패 서비스가<br/>있나?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-282 | FL-006-alert-history e9 | 흐름 이동을 확인한다: H e9@-->\|없음\| I[없음 표시] | agent | gate | not run | 개발 서버 미실행 |
+| TC-283 | FL-006-alert-history e10 | 흐름 이동을 확인한다: H e10@-->\|있음\| J[이름·실패 시각만<br/>경고는 열지 않음] | agent | gate | not run | 개발 서버 미실행 |
+| TC-284 | FL-006-alert-history e11 | 흐름 이동을 확인한다: E e11@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-285 | FL-006-alert-history e12 | 흐름 이동을 확인한다: F e12@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-286 | FL-006-alert-history e13 | 흐름 이동을 확인한다: I e13@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-287 | FL-006-alert-history e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-288 | FL-007-collector e1 | 흐름 이동을 확인한다: A1([타이머]) e1@--> A2[호스트 표본 읽기<br/>/proc·PSI·statvfs<br/>네트워크<br/>REQ-020·029] | agent | gate | not run | 개발 서버 미실행 |
+| TC-289 | FL-007-collector e2 | 흐름 이동을 확인한다: A2 e2@--> A3[프로세스 cwd로<br/>작업공간 귀속<br/>environ 안 읽음<br/>REQ-021·022·023] | agent | gate | not run | 개발 서버 미실행 |
+| TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | not run | 개발 서버 미실행 |
+| TC-291 | FL-007-collector e4 | 흐름 이동을 확인한다: B1([타이머]) e4@--> B2[Orca 목록 갱신<br/>5분, REQ-008] | agent | gate | not run | 개발 서버 미실행 |
+| TC-292 | FL-007-collector e5 | 흐름 이동을 확인한다: B2 e5@--> B3[실패 서비스·<br/>정리 기록 읽기<br/>5분, REQ-030·032] | agent | gate | not run | 개발 서버 미실행 |
+| TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | not run | 개발 서버 미실행 |
+| TC-294 | FL-007-collector e7 | 흐름 이동을 확인한다: C1([타이머]) e7@--> C2[1시간 평균·최대<br/>집계, REQ-024] | agent | gate | not run | 개발 서버 미실행 |
+| TC-295 | FL-007-collector e8 | 흐름 이동을 확인한다: C2 e8@--> C3[소진 예상일<br/>다시 계산<br/>REQ-043] | agent | gate | not run | 개발 서버 미실행 |
+| TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | not run | 개발 서버 미실행 |
+| TC-297 | FL-007-collector e10 | 흐름 이동을 확인한다: A2 e10@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-298 | FL-007-collector e11 | 흐름 이동을 확인한다: A3 e11@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-299 | FL-007-collector e12 | 흐름 이동을 확인한다: A4 e12@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-300 | FL-007-collector e13 | 흐름 이동을 확인한다: B2 e13@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-301 | FL-007-collector e14 | 흐름 이동을 확인한다: B3 e14@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-302 | FL-007-collector e15 | 흐름 이동을 확인한다: B4 e15@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-303 | FL-007-collector e16 | 흐름 이동을 확인한다: DB e16@==> C2 | agent | gate | not run | 개발 서버 미실행 |
+| TC-304 | FL-007-collector e17 | 흐름 이동을 확인한다: C2 e17@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-305 | FL-007-collector e18 | 흐름 이동을 확인한다: C3 e18@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | not run | 개발 서버 미실행 |
+
+## 기기·접근 조합
+
+| 경우 | 기기·폭 | 접근 경로 | 상태 |
+| --- | --- | --- | --- |
+| 휴대폰 개발 확인 | Chromium 393px | 127.0.0.1 임시 포트 | not run: 전체 이동 미실행 |
+| 노트북 개발 확인 | Chromium 1366px | 127.0.0.1 임시 포트 | not run: 전체 이동 미실행 |
+| 허용 기기 3대 | 실제 기기 | Tailscale | not run: 설치·배포 전 |
+| 비허용 기기 및 공인 주소 | 실제 네트워크 | Tailscale 외·eth0 | not run: 설치·배포 전 |
+
+로그인과 화면별 권한은 없으므로 계정 조합은 해당 없다. 정해진 Host 외 요청과 GET·HEAD 외 요청은 개발 서버에서 검사하고, 실제 방화벽은 승인된 배포 뒤 별도로 검사한다.

@@ -1,5 +1,5 @@
 """Independent jobs update their status without exposing raw exceptions."""
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import subprocess
 import time
@@ -13,14 +13,16 @@ def run_job(db, job, callback, error):
                   ON CONFLICT(job) DO UPDATE SET last_started_at=excluded.last_started_at''', (job,started))
     db.commit()
     try:
-        callback()
+        warning=callback()
     except Exception:
         db.rollback()
         db.execute('UPDATE collector_job SET last_error_code=?,last_error_at=?,last_duration_ms=? WHERE job=?',
                    (error, int(time.time()), int((time.monotonic()-begin)*1000), job))
     else:
-        db.execute('UPDATE collector_job SET last_ok_at=?,last_error_code=NULL,last_duration_ms=? WHERE job=?',
-                   (int(time.time()), int((time.monotonic()-begin)*1000), job))
+        if warning not in ('duplicate_path','mapping_unknown'):
+            warning=None
+        db.execute('UPDATE collector_job SET last_ok_at=?,last_error_code=?,last_error_at=CASE WHEN ? IS NULL THEN last_error_at ELSE ? END,last_duration_ms=? WHERE job=?',
+                   (int(time.time()),warning,warning,int(time.time()),int((time.monotonic()-begin)*1000),job))
     db.commit()
 
 
@@ -62,7 +64,13 @@ def failed_units(db, execute=subprocess.run):
         for line in result.stdout.splitlines():
             fields = line.lstrip('● ').split()
             if fields:
-                entries.append((scope, fields[0], None))
+                failed_since=None
+                try:
+                    detail=execute(['systemctl',*args,'show',fields[0],'--property=InactiveEnterTimestamp','--value'],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
+                    failed_since=int(datetime.strptime(detail,'%a %Y-%m-%d %H:%M:%S %Z').replace(tzinfo=timezone.utc).timestamp())
+                except (ValueError,subprocess.SubprocessError,OSError):
+                    pass
+                entries.append((scope, fields[0], failed_since))
     with db:
         db.execute('DELETE FROM failed_unit')
         db.executemany('INSERT INTO failed_unit(scope,unit,failed_since) VALUES (?,?,?)', entries)

@@ -25,7 +25,7 @@ def bot_homes(base=None):
     return found
 
 
-def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None):
+def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None, mapping=None):
     repos = cli('repo') if repos is None else repos
     worktrees = cli('worktree') if worktrees is None else worktrees
     bots = cli('bot') if bots is None else bots
@@ -33,6 +33,7 @@ def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None):
     # Validate entire input before replacing any current catalogue.
     if not all(isinstance(x,list) for x in (repos,worktrees,bots)):
         raise ValueError('invalid catalogue')
+    warning = None
     with db:
         db.execute('UPDATE workspace SET removed_at=COALESCE(removed_at,?)',(now,))
         db.execute('UPDATE project SET removed_at=COALESCE(removed_at,?)',(now,))
@@ -51,6 +52,7 @@ def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None):
             path=item['path']; wid=item['id']; name=item.get('displayName') or os.path.basename(path)
             existing=db.execute('SELECT workspace_id FROM workspace WHERE path=?',(path,)).fetchone()
             if existing and existing['workspace_id'] != wid:
+                warning = 'duplicate_path'
                 continue
             db.execute('''INSERT INTO workspace(workspace_id,kind,repo_id,path,branch,display_name,is_archived,last_activity_at,first_seen_at,last_seen_at)
                           VALUES (?,'worktree',?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id) DO UPDATE SET repo_id=excluded.repo_id,path=excluded.path,branch=excluded.branch,display_name=excluded.display_name,is_archived=excluded.is_archived,last_activity_at=excluded.last_activity_at,last_seen_at=excluded.last_seen_at,removed_at=NULL''',
@@ -65,3 +67,12 @@ def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None):
             db.execute('''INSERT INTO workspace(workspace_id,kind,bot_id,path,display_name,first_seen_at,last_seen_at) VALUES (?,'folder',?,?,?,?,?)
                           ON CONFLICT(workspace_id) DO UPDATE SET bot_id=excluded.bot_id,path=excluded.path,display_name=excluded.display_name,last_seen_at=excluded.last_seen_at,removed_at=NULL''',(wid,bid,path,name,now,now))
             db.execute("INSERT OR IGNORE INTO usage_bucket(kind,workspace_id,label) VALUES ('workspace',?,?)",(wid,name))
+        db.execute('UPDATE bot SET linked_repo_id=NULL')
+        for bot_name,project_name in (mapping or {}).items():
+            matched=db.execute('SELECT repo_id FROM project WHERE name=? AND removed_at IS NULL',(project_name,)).fetchall()
+            bot_exists=db.execute('SELECT 1 FROM bot WHERE name=? AND removed_at IS NULL',(bot_name,)).fetchone()
+            if len(matched)==1 and bot_exists:
+                db.execute('UPDATE bot SET linked_repo_id=? WHERE name=? AND removed_at IS NULL',(matched[0]['repo_id'],bot_name))
+            else:
+                warning=warning or 'mapping_unknown'
+    return warning

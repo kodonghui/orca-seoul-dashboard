@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import host, storage, usage, retention, jobs, forecast, catalog, alerts, backfill
+from . import host, storage, usage, retention, jobs, forecast, catalog, alerts, backfill, settings
 
 
 class Collector:
@@ -35,8 +35,11 @@ class Collector:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--db', type=Path, default=Path.home()/'.local/state/seoul-dashboard/dashboard.db')
+    parser.add_argument('--config', type=Path)
     args = parser.parse_args()
     db = storage.initialize(args.db)
+    config=settings.load(args.config)
+    rules,invalid_rules=settings.rules(config)
     jobs.run_job(db, 'backfill', lambda: backfill.backfill(db), 'proc_read_failed')
     collector = Collector(db)
     size_process = None
@@ -48,7 +51,9 @@ def main():
             slot = int(now // 60) * 60
             jobs.run_job(db, 'host', lambda: collector.collect(slot), 'proc_read_failed')
             jobs.run_job(db, 'usage', lambda: collector.collect_usage(slot), 'proc_read_failed')
-            alerts.evaluate(db, slot)
+            alerts.evaluate(db, slot, rules)
+            if invalid_rules:
+                db.execute("UPDATE collector_job SET last_error_code='rule_invalid',last_error_at=? WHERE job='host'",(slot,)); db.commit()
             if size_process is not None and size_process.poll() is not None:
                 code=size_process.returncode
                 db.execute('UPDATE collector_job SET last_ok_at=CASE WHEN ?=0 THEN ? ELSE last_ok_at END,last_error_code=CASE WHEN ?=0 THEN NULL ELSE ? END,last_error_at=CASE WHEN ?=0 THEN last_error_at ELSE ? END WHERE job=?',
@@ -63,7 +68,7 @@ def main():
                 except OSError:
                     db.execute("INSERT INTO collector_job(job,last_error_code,last_error_at) VALUES ('sizes','internal',?) ON CONFLICT(job) DO UPDATE SET last_error_code='internal',last_error_at=excluded.last_error_at",(slot,)); db.commit()
             if slot % 300 == 0:
-                jobs.run_job(db, 'catalog', lambda: catalog.refresh(db, slot), 'orca_cli_failed')
+                jobs.run_job(db, 'catalog', lambda: catalog.refresh(db, slot, mapping=config.get('bot_projects',{})), 'orca_cli_failed')
                 jobs.run_job(db, 'units', lambda: jobs.failed_units(db), 'systemctl_failed')
                 jobs.run_job(db, 'cleanup', lambda: jobs.cleanup(db), 'file_unreadable')
             if slot % 3600 == 300:

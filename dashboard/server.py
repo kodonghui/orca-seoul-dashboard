@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from . import files, metrics, usage_api
 
 HOSTS = frozenset(('orca-seoul.tail59da22.ts.net:8790','100.106.175.110:8790'))
+RULE_NAMES = {'disk_used_pct':'디스크 사용률','inode_used_pct':'inode 사용률','mem_available_pct':'가용 메모리','cpu_busy_pct':'CPU 사용률','cpu_steal_pct':'CPU steal','psi_memory':'메모리 압박','psi_cpu':'CPU 압박','oom_kill':'메모리 강제 종료','disk_forecast':'디스크 소진 예상'}
 TITLES = {'misdirected_host':'이 주소로는 열 수 없습니다', 'invalid_param':'요청 값이 올바르지 않습니다', 'not_found':'이 항목은 더 이상 없습니다', 'path_unavailable':'열 수 없는 경로입니다', 'not_previewable':'이미지로 보일 수 없는 파일입니다', 'method_not_allowed':'허용하지 않는 요청입니다', 'data_not_ready':'데이터를 준비하는 중입니다', 'internal':'문제가 생겼습니다. 다시 시도해 주세요'}
 
 
@@ -30,11 +31,11 @@ def summary(db, now):
         return 'critical' if 'critical' in matched else 'warning' if matched else 'ok'
     at=iso(val('ts'))
     stale=max(0,int((now-row['ts'])//60)) if row else 0
-    refs=[{'alertId':a['alert_id'],'ruleId':a['rule_id'],'name':a['rule_id'],'level':a['level']} for a in alerts]
-    opened=[dict(ref,openedAt=iso(a['opened_at']),lastValue=a['last_value'],threshold=a['threshold'],unit='count' if a['rule_id']=='oom_kill' else 'pct',detail=a['detail']) for ref,a in zip(refs,alerts)]
+    refs=[{'alertId':a['alert_id'],'ruleId':a['rule_id'],'name':RULE_NAMES.get(a['rule_id'],a['rule_id']),'level':a['level']} for a in alerts]
+    opened=[dict(ref,openedAt=iso(a['opened_at']),lastValue=a['last_value'],threshold=a['threshold'],unit='count' if a['rule_id']=='oom_kill' else 'days' if a['rule_id']=='disk_forecast' else 'pct',detail=a['detail']) for ref,a in zip(refs,alerts)]
     avail,total=val('mem_available_bytes'),val('mem_total_bytes')
     used,davail,dtotal=val('disk_used_bytes'),val('disk_avail_bytes'),val('disk_total_bytes')
-    result={'status':'unknown' if row is None or stale>3 else ('critical' if any(a['level']=='critical' for a in alerts) else 'warning' if alerts else 'ok'),
+    result={'status':'unknown' if row is None or now-row['ts']>180 else ('critical' if any(a['level']=='critical' for a in alerts) else 'warning' if alerts else 'ok'),
             'reasons':refs[:3], 'moreReasons':max(0,len(refs)-3), 'asOf':at, 'staleMinutes':stale, 'openAlerts':opened,
             'cards':{'cpu':{'busyPct':val('cpu_busy_pct'),'stealPct':val('cpu_steal_pct'),'level':level('cpu'),'measuredAt':at},
                      'memory':{'availableBytes':avail,'totalBytes':total,'availablePct':100*avail/total if total and avail is not None else None,'level':level('mem'),'measuredAt':at},
@@ -130,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows=db.execute('SELECT * FROM alert WHERE resolved_at IS NULL OR resolved_at>=? ORDER BY opened_at DESC',(int(time.time())-90*86400,)).fetchall()
                 opened=[]; closed=[]
                 for a in rows:
-                    item={'alertId':a['alert_id'],'ruleId':a['rule_id'],'name':a['rule_id'],'level':a['level'],'openedAt':iso(a['opened_at']),'threshold':a['threshold'],'unit':'count' if a['rule_id']=='oom_kill' else 'pct','detail':a['detail']}
+                    item={'alertId':a['alert_id'],'ruleId':a['rule_id'],'name':RULE_NAMES.get(a['rule_id'],a['rule_id']),'level':a['level'],'openedAt':iso(a['opened_at']),'threshold':a['threshold'],'unit':'count' if a['rule_id']=='oom_kill' else 'days' if a['rule_id']=='disk_forecast' else 'pct','detail':a['detail']}
                     if a['resolved_at'] is None: item['lastValue']=a['last_value']; opened.append(item)
                     elif states[0]=='all': item.update(resolvedAt=iso(a['resolved_at']),peakValue=a['peak_value']); closed.append(item)
                 self.json(200,{'open':opened,'closed':closed[:int(limits[0])],'total':len(opened)+len(closed)}); return
@@ -188,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
                 if row is None: raise files.Unavailable()
                 if len(query.get('path',[])) != 1: raise files.InvalidPath()
                 path=query['path'][0]
-                info,kind,data,extra=files.read_preview(row['path'],path)
+                info,kind,data,extra=files.read_preview(row['path'],path,self.server.preview_max)
                 if endpoint=='image':
                     if kind!='image': self.problem(415,'not_previewable'); return
                     self.send_body(200,data,extra,{'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'"}); return
@@ -199,10 +200,11 @@ class Handler(BaseHTTPRequestHandler):
             db.close()
 
 
-def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS):
+def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS, preview_max=files.MAX_BYTES):
     server=ThreadingHTTPServer((bind,port),Handler)
     server.db_path=Path(db_path)
     server.allowed_hosts=frozenset(hosts)
+    server.preview_max=preview_max
     return server
 
 

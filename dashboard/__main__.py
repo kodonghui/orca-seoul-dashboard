@@ -6,6 +6,7 @@ import sys
 import threading
 from pathlib import Path
 from .server import make_server
+from . import settings
 
 
 def main():
@@ -14,11 +15,15 @@ def main():
     parser.add_argument('--bind',default='100.106.175.110')
     parser.add_argument('--port',type=int,default=8790)
     parser.add_argument('--host',action='append')
+    parser.add_argument('--config',type=Path)
     args=parser.parse_args()
     # Bind before starting the collector; never fall back to an unrestricted address.
-    kwargs={'hosts':args.host} if args.host else {}
+    hosts,cap=settings.server_settings(settings.load(args.config))
+    kwargs={'hosts':args.host or hosts, 'preview_max':cap}
     with make_server(args.db,args.bind,args.port,**kwargs) as server:
-        worker=subprocess.Popen([sys.executable,'-m','dashboard.collector','--db',str(args.db)])
+        worker_args=[sys.executable,'-m','dashboard.collector','--db',str(args.db)]
+        if args.config: worker_args.extend(['--config',str(args.config)])
+        worker=subprocess.Popen(worker_args)
         stopped=threading.Event()
         def supervise():
             worker.wait()

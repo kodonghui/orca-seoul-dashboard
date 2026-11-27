@@ -27,9 +27,9 @@ def complete(db, ts, minutes, rule):
     return values if all(v is not None for v in values) else None
 
 
-def evaluate(db, ts):
+def evaluate(db, ts, rules=None):
     with db:
-        for rule,(minutes,warning,critical,method) in RULES.items():
+        for rule,(minutes,warning,critical,method) in (RULES if rules is None else rules).items():
             window=complete(db,ts,minutes,rule)
             clear=complete(db,ts,10,rule)
             current=db.execute('SELECT * FROM alert WHERE rule_id=? AND resolved_at IS NULL',(rule,)).fetchone()
@@ -68,6 +68,19 @@ def evaluate(db, ts):
                     db.execute('UPDATE alert SET level=?,escalated_at=?,threshold=?,last_value=?,peak_value=MAX(peak_value,?) WHERE alert_id=?',('critical' if upgrade else current['level'],ts if upgrade else current['escalated_at'],crit if upgrade else current['threshold'],last,last,current['alert_id']))
             elif desired:
                 db.execute('INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES (?,?,?,?,?,?)',(rule,desired,ts,crit if desired=='critical' else warn,last,last))
+        forecast=db.execute('SELECT * FROM disk_forecast WHERE computed_at<=? ORDER BY computed_at DESC LIMIT 1',(ts,)).fetchone()
+        current=db.execute("SELECT * FROM alert WHERE rule_id='disk_forecast' AND resolved_at IS NULL").fetchone()
+        if forecast and forecast['status'] in ('ok','already_over'):
+            days=max(0,(forecast['eta_90_at']-ts)/86400) if forecast['eta_90_at'] is not None else 0
+            desired='critical' if days<=7 else 'warning' if days<=30 else None
+            if current:
+                if days>36 and ts-forecast['computed_at']>=600:
+                    db.execute('UPDATE alert SET resolved_at=?,last_value=? WHERE alert_id=?',(ts,days,current['alert_id']))
+                else:
+                    upgrade=current['level']=='warning' and desired=='critical'
+                    db.execute('UPDATE alert SET level=?,threshold=?,escalated_at=?,last_value=?,peak_value=MIN(peak_value,?) WHERE alert_id=?',('critical' if upgrade else current['level'],7 if upgrade else current['threshold'],ts if upgrade else current['escalated_at'],days,days,current['alert_id']))
+            elif desired:
+                db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES ('disk_forecast',?,?,?,?,?)",(desired,ts,7 if desired=='critical' else 30,days,days))
         rows=db.execute('SELECT ts,oom_kill_total FROM host_sample WHERE ts<=? AND oom_kill_total IS NOT NULL ORDER BY ts DESC LIMIT 2',(ts,)).fetchall()
         current=db.execute("SELECT * FROM alert WHERE rule_id='oom_kill' AND resolved_at IS NULL").fetchone()
         if len(rows)==2 and rows[0]['ts']==ts and rows[0]['oom_kill_total']>rows[1]['oom_kill_total']:

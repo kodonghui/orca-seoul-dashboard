@@ -27,3 +27,9 @@ class ServerTests(unittest.TestCase):
     def test_absent_db(self):
         self.db.unlink(); response,body=self.req('GET','/api/summary'); self.assertEqual(response.status,503)
         self.assertEqual(json.loads(body)['code'],'data_not_ready')
+
+    def test_stale_after_three_minutes_not_four(self):
+        db=storage.connect(self.db); db.execute('INSERT INTO host_sample(ts) VALUES(100)'); db.commit()
+        self.assertEqual(server.summary(db,280)['status'],'ok')
+        result=server.summary(db,281); self.assertEqual(result['status'],'unknown'); self.assertEqual(result['unknownReason'],'collector_stale')
+        db.close()

@@ -32,3 +32,12 @@ class AlertsTests(unittest.TestCase):
             rows={x['rule_id']:x['level'] for x in db.execute('SELECT * FROM alert')}
             self.assertEqual(rows['psi_memory'],'warning'); self.assertEqual(rows['oom_kill'],'critical')
             db.close()
+
+    def test_disk_forecast_alert(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute("INSERT INTO disk_forecast VALUES (0,'ok',7,40,100,1,?)",(6*86400,)); db.commit()
+            alerts.evaluate(db,60)
+            row=db.execute("SELECT level,threshold FROM alert WHERE rule_id='disk_forecast'").fetchone()
+            self.assertEqual(tuple(row),('critical',7))
+            db.close()

@@ -74,14 +74,14 @@ def image_type(name, data):
     return None
 
 
-def read_preview(root, relative):
+def read_preview(root, relative, max_bytes=MAX_BYTES):
     fd, info = safe_open(root, relative)
     try:
-        if info.st_size > MAX_BYTES:
+        if info.st_size > max_bytes:
             return info, 'none', None, 'too_large'
         with os.fdopen(fd, 'rb', closefd=False) as stream:
-            data = stream.read(MAX_BYTES+1)
-        if len(data)>MAX_BYTES:
+            data = stream.read(max_bytes+1)
+        if len(data)>max_bytes:
             return info, 'none', None, 'too_large'
         kind = image_type(relative, data)
         if kind:

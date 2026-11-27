@@ -60,7 +60,10 @@ def targets(db):
 
 
 def run(db):
-    for path,category,repo,bot,workspace in targets(db):
+    planned=list(targets(db))
+    sizes={r['path']: r['bytes'] or 0 for r in db.execute('SELECT path,bytes FROM folder_size')}
+    planned.sort(key=lambda item:sizes.get(item[0],0),reverse=True)
+    for path,category,repo,bot,workspace in planned:
         started=time.monotonic()
         status,size,count,newest=measure(path)
         now=int(time.time())
