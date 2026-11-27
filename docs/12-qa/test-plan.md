@@ -1,6 +1,6 @@
 # 12단계 QA 계획
 
-상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 84개와 흐름 이동 112개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
+상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 84개와 흐름 이동 109개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@
 
 ## 해당 없음으로 정의된 상태
 
-미실행 16개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
+미실행 19개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
 
 ## API 응답·화면 상태·흐름 이동
 
@@ -302,24 +302,24 @@
 | TC-287 | FL-006-alert-history e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
 | TC-288 | FL-007-collector e1 | 흐름 이동을 확인한다: A1([타이머]) e1@--> A2[호스트 표본 읽기<br/>/proc·PSI·statvfs<br/>네트워크<br/>REQ-020·029] | agent | gate | pass | 개발 서버 ff0236a, 1분 예약 실행에서 호스트·PSI·네트워크 표본 확인 |
 | TC-289 | FL-007-collector e2 | 흐름 이동을 확인한다: A2 e2@--> A3[프로세스 cwd로<br/>작업공간 귀속<br/>environ 안 읽음<br/>REQ-021·022·023] | agent | gate | pass | 개발 서버 ff0236a, 실제 수집 표본과 tests/test_usage.py: cwd 귀속, environ 미접근 |
-| TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
+| TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | pass | tests/alert_schedule_run.py: 임시 DB의 시험 표본, 강제하지 않은 다음 1분 예약에서 경고와 DB 기록 |
 | TC-291 | FL-007-collector e4 | 흐름 이동을 확인한다: B1([타이머]) e4@--> B2[Orca 목록 갱신<br/>5분, REQ-008] | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 Orca 목록 5분 간격 두 번 |
 | TC-292 | FL-007-collector e5 | 흐름 이동을 확인한다: B2 e5@--> B3[실패 서비스·<br/>정리 기록 읽기<br/>5분, REQ-030·032] | agent | gate | pass | 개발 서버 ff0236a, 자연 실행된 catalog·units·cleanup 작업의 같은 5분 슬롯 확인 |
 | TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | pass | 자연 예약 크기 작업, tests/size_priority_run.py: nice 19·idle I/O |
 | TC-294 | FL-007-collector e7 | 흐름 이동을 확인한다: C1([타이머]) e7@--> C2[1시간 평균·최대<br/>집계, REQ-024] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 자연 예약 시간 집계, 원본 30개의 평균·최대와 일치 |
 | TC-295 | FL-007-collector e8 | 흐름 이동을 확인한다: C2 e8@--> C3[소진 예상일<br/>다시 계산<br/>REQ-043] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 시간 집계 뒤 디스크 예상 작업 자연 실행 |
-| TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
+| TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | not run | 강제 검사: tests/test_schedule.py의 예약 시각 모의 통과; 실제 예약 시각의 무강제 실행 확인 필요 |
 | TC-297 | FL-007-collector e10 | 흐름 이동을 확인한다: A2 e10@==> DB | agent | gate | pass | 개발 서버 ff0236a, 임시 DB에 실제 호스트 수집 표본 저장 |
 | TC-298 | FL-007-collector e11 | 흐름 이동을 확인한다: A3 e11@==> DB | agent | gate | pass | 개발 서버 ff0236a, 임시 DB에 실제 작업공간별 자원 표본 저장 |
-| TC-299 | FL-007-collector e12 | 흐름 이동을 확인한다: A4 e12@==> DB | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
+| TC-299 | FL-007-collector e12 | 흐름 이동을 확인한다: A4 e12@==> DB | agent | gate | pass | tests/alert_schedule_run.py: 임시 DB의 시험 표본, 강제하지 않은 다음 1분 예약에서 경고와 DB 기록 |
 | TC-300 | FL-007-collector e13 | 흐름 이동을 확인한다: B2 e13@==> DB | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 목록의 카탈로그 DB 반영 |
 | TC-301 | FL-007-collector e14 | 흐름 이동을 확인한다: B3 e14@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 실행에서 실패 서비스·정리 기록의 임시 DB 반영 |
 | TC-302 | FL-007-collector e15 | 흐름 이동을 확인한다: B4 e15@==> DB | agent | gate | pass | 개발 서버 ff0236a, 실제 30분 예약 측정의 /tmp partial과 폴더 상태가 임시 DB에 저장 |
 | TC-303 | FL-007-collector e16 | 흐름 이동을 확인한다: DB e16@==> C2 | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 작업에서 임시 DB의 원본 표본으로 시간 집계 |
 | TC-304 | FL-007-collector e17 | 흐름 이동을 확인한다: C2 e17@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 시간 집계의 평균·최대가 임시 DB에 저장 |
 | TC-305 | FL-007-collector e18 | 흐름 이동을 확인한다: C3 e18@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 디스크 예상 결과가 임시 DB에 저장 |
-| TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
-| TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | pass | tests/test_host.py: 읽을 수 없는 가상 proc에서 그래프 null 구간 |
+| TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | not run | 강제 검사: tests/test_schedule.py의 예약 시각 모의 통과; 실제 예약 시각의 무강제 실행 확인 필요 |
+| TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | not run | 강제 검사: tests/test_host.py의 읽기 실패 주입 통과; 자연 수집 중 실제 실패 확인 필요 |
 
 ## 기기·접근 조합
 

@@ -1,0 +1,8 @@
+{
+  "status": "pass",
+  "scheduledSlot": 1795817880,
+  "alertOpenedAt": 1795817880,
+  "level": "warning",
+  "currentCpuPct": 19.98,
+  "fixture": "15 prior synthetic CPU samples and initial sample in temporary DB; next minute tick and CPU sample are natural"
+}
