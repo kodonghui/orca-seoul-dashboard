@@ -90,4 +90,6 @@ def evaluate(db, ts, rules=None, pressure=None, forecast_rule=(30,7)):
             else:
                 db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value,detail) VALUES ('oom_kill','critical',?,1,?,?,?)",(ts,delta,delta,f'강제 종료 {delta}회'))
         elif current and ts-(current['escalated_at'] or current['opened_at'])>=1800:
-            db.execute('UPDATE alert SET resolved_at=? WHERE alert_id=?',(ts,current['alert_id']))
+            observed=complete(db,ts,30,'oom_kill_total')
+            if observed is not None and all(a==b for a,b in zip(observed,observed[1:])):
+                db.execute('UPDATE alert SET resolved_at=? WHERE alert_id=?',(ts,current['alert_id']))

@@ -41,3 +41,16 @@ class AlertsTests(unittest.TestCase):
             row=db.execute("SELECT level,threshold FROM alert WHERE rule_id='disk_forecast'").fetchone()
             self.assertEqual(tuple(row),('critical',7))
             db.close()
+
+    def test_oom_does_not_clear_across_missing_samples(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES('oom_kill','critical',0,1,1,1)")
+            db.execute('INSERT INTO host_sample(ts,oom_kill_total) VALUES(?,?)',(1800,1));db.commit()
+            alerts.evaluate(db,1800)
+            self.assertIsNone(db.execute('SELECT resolved_at FROM alert').fetchone()[0])
+            for m in range(1,30):db.execute('INSERT INTO host_sample(ts,oom_kill_total) VALUES(?,?)',(m*60,1))
+            db.execute('INSERT INTO host_sample(ts,oom_kill_total) VALUES(0,1)');db.commit()
+            alerts.evaluate(db,1800)
+            self.assertEqual(db.execute('SELECT resolved_at FROM alert').fetchone()[0],1800)
+            db.close()
