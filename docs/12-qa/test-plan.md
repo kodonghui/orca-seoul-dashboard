@@ -1,6 +1,6 @@
 # 12단계 QA 계획
 
-상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 48개와 흐름 이동 43개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
+상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 69개와 흐름 이동 55개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@
 
 ## 해당 없음으로 정의된 상태
 
-미실행 121개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
+미실행 88개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
 
 ## API 응답·화면 상태·흐름 이동
 
@@ -119,40 +119,40 @@
 | TC-104 | SCR-001#misdirected (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 421 메시지와 허용 주소 |
 | TC-105 | SCR-001#permission (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-106 | SCR-002#normal (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-107 | SCR-002#gaps (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-107 | SCR-002#gaps (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: null 구간 회색 표시와 기록 없음 |
 | TC-108 | SCR-002#loading (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
-| TC-109 | SCR-002#empty (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-109 | SCR-002#empty (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: 빈 그래프와 빈 순위 안내 |
 | TC-110 | SCR-002#partial-history (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-111 | SCR-002#error (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 자원 첫 오류 및 부분 이전 값·재시도 |
-| TC-112 | SCR-002#bad-param (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-113 | SCR-002#stale (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-112 | SCR-002#bad-param (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: 잘못된 자원 주소와 기본값 링크 |
+| TC-113 | SCR-002#stale (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-114 | SCR-002#preparing (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-115 | SCR-002#permission (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-116 | SCR-003#normal (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-117 | SCR-003#removed (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-117 | SCR-003#removed (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-118 | SCR-003#loading (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
-| TC-119 | SCR-003#empty (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-120 | SCR-003#not-found (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-121 | SCR-003#bad-param (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-119 | SCR-003#empty (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-120 | SCR-003#not-found (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-121 | SCR-003#bad-param (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-122 | SCR-003#error (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 자원 상세 첫 오류와 이전 값·재시도 |
-| TC-123 | SCR-003#stale (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-123 | SCR-003#stale (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 다시 읽기 실패 시 이전 값과 재시도 |
 | TC-124 | SCR-003#preparing (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-125 | SCR-003#permission (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-126 | SCR-004#normal (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-127 | SCR-004#forecast-pending (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 디스크 기록 2일 판단 보류 |
-| TC-128 | SCR-004#not-growing (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-128 | SCR-004#not-growing (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: 지난 7일 증가 없음 안내 |
 | TC-129 | SCR-004#cleanup-none (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-130 | SCR-004#breakdown-pending (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-130 | SCR-004#breakdown-pending (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: 측정 전 분류와 합계 불일치 안내 |
 | TC-131 | SCR-004#loading (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-132 | SCR-004#error (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 디스크 첫 오류와 이전 값·재시도 |
-| TC-133 | SCR-004#stale (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-133 | SCR-004#stale (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 다시 읽기 실패 시 이전 값과 재시도 |
 | TC-134 | SCR-004#preparing (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-135 | SCR-004#permission (SPEC-007·SPEC-008·SPEC-018) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-136 | SCR-005#normal (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-137 | SCR-005#bots (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-138 | SCR-005#loading (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-139 | SCR-005#empty (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 426d823, tests/browser_walk.mjs: 빈 프로젝트 목록의 5분 갱신 안내 |
-| TC-140 | SCR-005#stale (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-140 | SCR-005#stale (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-141 | SCR-005#error (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 프로젝트 첫 오류와 이전 값·재시도 |
 | TC-142 | SCR-005#preparing (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-143 | SCR-005#permission (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
@@ -163,7 +163,7 @@
 | TC-148 | SCR-006#not-found (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-149 | SCR-006#bad-param (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-150 | SCR-006#error (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 프로젝트 상세 첫 오류와 이전 값·재시도 |
-| TC-151 | SCR-006#stale (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-151 | SCR-006#stale (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 다시 읽기 실패 시 이전 값과 재시도 |
 | TC-152 | SCR-006#preparing (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-153 | SCR-006#permission (SPEC-021·SPEC-022) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-154 | SCR-007#normal (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
@@ -173,7 +173,7 @@
 | TC-158 | SCR-007#bad-param (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ca38bef, tests/browser_walk.mjs: 400 입력 오류와 루트 복구 링크 |
 | TC-159 | SCR-007#loading (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-160 | SCR-007#error (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 폴더 첫 오류와 이전 값·재시도 |
-| TC-161 | SCR-007#stale (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-161 | SCR-007#stale (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 다시 읽기 실패 시 이전 값과 재시도 |
 | TC-162 | SCR-007#preparing (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-163 | SCR-007#permission (SPEC-030) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-164 | SCR-008#text (SPEC-031) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 실제 README의 이름·크기·줄 번호와 원문 |
@@ -188,13 +188,13 @@
 | TC-173 | SCR-008#preparing (SPEC-031) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-174 | SCR-008#stale (SPEC-031) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-175 | SCR-008#permission (SPEC-031) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-176 | SCR-009#normal (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-177 | SCR-009#empty (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-176 | SCR-009#normal (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-177 | SCR-009#empty (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-178 | SCR-009#loading (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
-| TC-179 | SCR-009#bad-param (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-180 | SCR-009#services-stale (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-179 | SCR-009#bad-param (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-180 | SCR-009#services-stale (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-181 | SCR-009#error (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 경고 첫 오류 및 서비스 이전 값·재시도 |
-| TC-182 | SCR-009#stale (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-182 | SCR-009#stale (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-183 | SCR-009#preparing (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-184 | SCR-009#permission (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-185 | SCR-010#normal (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
@@ -202,7 +202,7 @@
 | TC-187 | SCR-010#loading (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-188 | SCR-010#empty (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-189 | SCR-010#error (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 수집기 첫 오류와 이전 값·재시도 |
-| TC-190 | SCR-010#stale (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
+| TC-190 | SCR-010#stale (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 다시 읽기 실패 시 이전 값과 재시도 |
 | TC-191 | SCR-010#preparing (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-192 | SCR-010#permission (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
 | TC-193 | FL-001-server-status e1 | 흐름 이동을 확인한다: A([대시보드 주소 열기]) e1@--> B{허용 기기에서<br/>Tailscale로?<br/>REQ-050·051} | agent | gate | not run | 개발 서버 미실행 |
@@ -259,11 +259,11 @@
 | TC-244 | FL-004-project-footprint e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
 | TC-245 | FL-004-project-footprint e5 | 흐름 이동을 확인한다: DB e5@==> D | agent | gate | not run | 개발 서버 미실행 |
 | TC-246 | FL-004-project-footprint e6 | 흐름 이동을 확인한다: C e6@--> E[프로젝트 하나 누르기] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 실제 프로젝트 목록에서 프로젝트 선택 |
-| TC-247 | FL-004-project-footprint e7 | 흐름 이동을 확인한다: E e7@--> F[풋프린트 경로 목록<br/>작업공간·repository.git<br/>대화 기록 크기<br/>REQ-005·016] | agent | gate | not run | 개발 서버 미실행 |
-| TC-248 | FL-004-project-footprint e8 | 흐름 이동을 확인한다: F e8@--> G{보관된 작업공간<br/>펼치기?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-249 | FL-004-project-footprint e9 | 흐름 이동을 확인한다: G e9@-->\|예\| H[보관·history 보이기<br/>REQ-007] | agent | gate | not run | 개발 서버 미실행 |
+| TC-247 | FL-004-project-footprint e7 | 흐름 이동을 확인한다: E e7@--> F[풋프린트 경로 목록<br/>작업공간·repository.git<br/>대화 기록 크기<br/>REQ-005·016] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-248 | FL-004-project-footprint e8 | 흐름 이동을 확인한다: F e8@--> G{보관된 작업공간<br/>펼치기?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-249 | FL-004-project-footprint e9 | 흐름 이동을 확인한다: G e9@-->\|예\| H[보관·history 보이기<br/>REQ-007] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-250 | FL-004-project-footprint e10 | 흐름 이동을 확인한다: G e10@-->\|아니오\| I[경로 하나 누르기] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 프로젝트의 작업공간 경로 선택 |
-| TC-251 | FL-004-project-footprint e11 | 흐름 이동을 확인한다: H e11@--> I | agent | gate | not run | 개발 서버 미실행 |
+| TC-251 | FL-004-project-footprint e11 | 흐름 이동을 확인한다: H e11@--> I | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-252 | FL-004-project-footprint e12 | 흐름 이동을 확인한다: I e12@--> J[폴더 보기로<br/>FL-005] | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs: 프로젝트 경로에서 폴더로 이동 |
 | TC-253 | FL-004-project-footprint e13 | 흐름 이동을 확인한다: D e13@--> K[봇 하나 누르기] | agent | gate | pass | 개발 서버 652e443, tests/browser_walk.mjs: 실제 봇을 눌러 홈 폴더 열기 |
 | TC-254 | FL-004-project-footprint e14 | 흐름 이동을 확인한다: K e14@--> J | agent | gate | pass | 개발 서버 652e443, tests/browser_walk.mjs: 실제 봇을 눌러 홈 폴더 열기 |
@@ -289,13 +289,13 @@
 | TC-274 | FL-006-alert-history e1 | 흐름 이동을 확인한다: A([경고 화면 열기]) e1@--> B[열린 경고<br/>등급·시작·지금 값] | agent | gate | not run | 개발 서버 미실행 |
 | TC-275 | FL-006-alert-history e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | not run | 개발 서버 미실행 |
 | TC-276 | FL-006-alert-history e3 | 흐름 이동을 확인한다: B e3@--> C[지난 90일 경고 이력<br/>발생·해소·최고값<br/>REQ-046] | agent | gate | not run | 개발 서버 미실행 |
-| TC-277 | FL-006-alert-history e4 | 흐름 이동을 확인한다: C e4@--> D{이력이 있나?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-278 | FL-006-alert-history e5 | 흐름 이동을 확인한다: D e5@-->\|없음\| E[경고 없음 표시] | agent | gate | not run | 개발 서버 미실행 |
-| TC-279 | FL-006-alert-history e6 | 흐름 이동을 확인한다: D e6@-->\|있음\| F[경고 하나 누르기<br/>그 구간 추이<br/>FL-003] | agent | gate | not run | 개발 서버 미실행 |
-| TC-280 | FL-006-alert-history e7 | 흐름 이동을 확인한다: B e7@--> G[실패한 systemd 서비스<br/>목록<br/>REQ-030] | agent | gate | not run | 개발 서버 미실행 |
-| TC-281 | FL-006-alert-history e8 | 흐름 이동을 확인한다: G e8@--> H{실패 서비스가<br/>있나?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-282 | FL-006-alert-history e9 | 흐름 이동을 확인한다: H e9@-->\|없음\| I[없음 표시] | agent | gate | not run | 개발 서버 미실행 |
-| TC-283 | FL-006-alert-history e10 | 흐름 이동을 확인한다: H e10@-->\|있음\| J[이름·실패 시각만<br/>경고는 열지 않음] | agent | gate | not run | 개발 서버 미실행 |
+| TC-277 | FL-006-alert-history e4 | 흐름 이동을 확인한다: C e4@--> D{이력이 있나?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-278 | FL-006-alert-history e5 | 흐름 이동을 확인한다: D e5@-->\|없음\| E[경고 없음 표시] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-279 | FL-006-alert-history e6 | 흐름 이동을 확인한다: D e6@-->\|있음\| F[경고 하나 누르기<br/>그 구간 추이<br/>FL-003] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-280 | FL-006-alert-history e7 | 흐름 이동을 확인한다: B e7@--> G[실패한 systemd 서비스<br/>목록<br/>REQ-030] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-281 | FL-006-alert-history e8 | 흐름 이동을 확인한다: G e8@--> H{실패 서비스가<br/>있나?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-282 | FL-006-alert-history e9 | 흐름 이동을 확인한다: H e9@-->\|없음\| I[없음 표시] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
+| TC-283 | FL-006-alert-history e10 | 흐름 이동을 확인한다: H e10@-->\|있음\| J[이름·실패 시각만<br/>경고는 열지 않음] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-284 | FL-006-alert-history e11 | 흐름 이동을 확인한다: E e11@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
 | TC-285 | FL-006-alert-history e12 | 흐름 이동을 확인한다: F e12@--> Z | agent | gate | not run | 개발 서버 미실행 |
 | TC-286 | FL-006-alert-history e13 | 흐름 이동을 확인한다: I e13@--> Z | agent | gate | not run | 개발 서버 미실행 |
@@ -305,7 +305,7 @@
 | TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | not run | 개발 서버 미실행 |
 | TC-291 | FL-007-collector e4 | 흐름 이동을 확인한다: B1([타이머]) e4@--> B2[Orca 목록 갱신<br/>5분, REQ-008] | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 Orca 목록 5분 간격 두 번 |
 | TC-292 | FL-007-collector e5 | 흐름 이동을 확인한다: B2 e5@--> B3[실패 서비스·<br/>정리 기록 읽기<br/>5분, REQ-030·032] | agent | gate | pass | 개발 서버 ff0236a, 자연 실행된 catalog·units·cleanup 작업의 같은 5분 슬롯 확인 |
-| TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | not run | 개발 서버 미실행 |
+| TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | pass | 자연 예약 크기 작업, tests/size_priority_run.py: nice 19·idle I/O |
 | TC-294 | FL-007-collector e7 | 흐름 이동을 확인한다: C1([타이머]) e7@--> C2[1시간 평균·최대<br/>집계, REQ-024] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 자연 예약 시간 집계, 원본 30개의 평균·최대와 일치 |
 | TC-295 | FL-007-collector e8 | 흐름 이동을 확인한다: C2 e8@--> C3[소진 예상일<br/>다시 계산<br/>REQ-043] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 시간 집계 뒤 디스크 예상 작업 자연 실행 |
 | TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | not run | 개발 서버 미실행 |
