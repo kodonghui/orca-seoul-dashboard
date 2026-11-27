@@ -305,7 +305,7 @@
 | TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | pass | tests/alert_schedule_run.py: 임시 DB의 시험 표본, 강제하지 않은 다음 1분 예약에서 경고와 DB 기록 |
 | TC-291 | FL-007-collector e4 | 흐름 이동을 확인한다: B1([타이머]) e4@--> B2[Orca 목록 갱신<br/>5분, REQ-008] | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 Orca 목록 5분 간격 두 번 |
 | TC-292 | FL-007-collector e5 | 흐름 이동을 확인한다: B2 e5@--> B3[실패 서비스·<br/>정리 기록 읽기<br/>5분, REQ-030·032] | agent | gate | pass | 개발 서버 ff0236a, 자연 실행된 catalog·units·cleanup 작업의 같은 5분 슬롯 확인 |
-| TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | pass | 자연 예약 크기 작업, tests/size_priority_run.py: nice 19·idle I/O |
+| TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | pass | 후보 f872cb4 자연 예약 크기 작업, tests/size_priority_run.py: nice 19·idle I/O |
 | TC-294 | FL-007-collector e7 | 흐름 이동을 확인한다: C1([타이머]) e7@--> C2[1시간 평균·최대<br/>집계, REQ-024] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 자연 예약 시간 집계, 원본 30개의 평균·최대와 일치 |
 | TC-295 | FL-007-collector e8 | 흐름 이동을 확인한다: C2 e8@--> C3[소진 예상일<br/>다시 계산<br/>REQ-043] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 시간 집계 뒤 디스크 예상 작업 자연 실행 |
 | TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | not run | 강제 검사: tests/test_schedule.py의 예약 시각 모의 통과; 실제 예약 시각의 무강제 실행 확인 필요 |
