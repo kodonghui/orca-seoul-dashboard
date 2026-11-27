@@ -28,9 +28,20 @@ def excluded(path):
 def allowed_root(root, roots):
     try:
         actual=os.path.realpath(root,strict=True)
-        return any(actual != os.path.realpath(base) and os.path.commonpath((actual,os.path.realpath(base))) == os.path.realpath(base) for base in roots)
     except (OSError,ValueError):
         return False
+    for base in roots:
+        try:
+            base_path=os.path.abspath(base)
+            canonical_base=os.path.realpath(base_path,strict=True)
+            # A configured boundary must never be redirected by a symlink.
+            if canonical_base != base_path:
+                continue
+            if actual != canonical_base and os.path.commonpath((actual,canonical_base)) == canonical_base:
+                return True
+        except (OSError,ValueError):
+            continue
+    return False
 
 
 def safe_open(root, relative, directory=False, allowed_roots=None):

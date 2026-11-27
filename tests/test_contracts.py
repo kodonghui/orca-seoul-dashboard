@@ -46,6 +46,8 @@ class ContractTests(unittest.TestCase):
         summary=json.loads(self.request('/api/summary')[1]);self.assertEqual(summary['cards']['cpu']['busyPct'],10);self.assertEqual(summary['openAlerts'][0]['lastValue'],88)
         disk=json.loads(self.request('/api/disk')[1]);self.assertEqual(disk['usage']['usedPct'],20)
         metrics=json.loads(self.request('/api/metrics?range=1h&group=cpu')[1]);self.assertIn(10,metrics['series'][0]['v'])
+        self.assertEqual(metrics['resolution'],'1m')
+        hourly=json.loads(self.request('/api/metrics?range=90d&group=cpu')[1]);self.assertEqual(hourly['resolution'],'1h');self.assertIn('vMax',hourly['series'][0])
         projects=json.loads(self.request('/api/projects')[1]);self.assertEqual(projects['items'][0]['name'],'Project')
         bots=json.loads(self.request('/api/bots')[1]);self.assertEqual(bots['items'][0]['name'],'Bot');self.assertEqual(bots['items'][0]['linkedProject']['name'],'Project')
         alerts=json.loads(self.request('/api/alerts')[1]);self.assertEqual(alerts['open'][0]['lastValue'],88)

@@ -23,6 +23,18 @@ class FilesTests(unittest.TestCase):
             (root/'fake.png').write_bytes(b'not an image')
             self.assertEqual(files.read_preview(root,'fake.png')[1],'text')
 
+    def test_allowed_base_symlink_cannot_extend_workspace_boundary(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';outside=Path(d)/'outside';outside.mkdir();root=outside/'work';root.mkdir()
+            base.symlink_to(outside,target_is_directory=True)
+            self.assertFalse(files.allowed_root(root,[base]))
+
+    def test_session_roots_are_not_browsable(self):
+        home=Path.home()
+        roots=(home/'.local/share/orca/workspaces',home/'orca/workspaces',home/'.orca/bots')
+        self.assertFalse(files.allowed_root(home/'.claude/projects',roots))
+        self.assertFalse(files.allowed_root(home/'.codex/sessions',roots))
+
     def test_root_allowlist_rejects_external_and_symlink_escape(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)/'allowed';base.mkdir();outside=Path(d)/'other';outside.mkdir()

@@ -31,6 +31,18 @@ class HostTests(unittest.TestCase):
             db.close()
 
 class CollectorTests(unittest.TestCase):
+    def test_unreadable_proc_becomes_graph_gap(self):
+        from dashboard.collector import Collector
+        from dashboard import metrics
+        with tempfile.TemporaryDirectory() as temp:
+            db=storage.initialize(Path(temp)/'db');slot=60*30000
+            collector=Collector(db,proc=Path(temp)/'missing-proc',disk=Path(temp)/'missing-disk')
+            collector.collect(slot)
+            graph=metrics.series(db,'1h','cpu',slot)
+            self.assertIsNone(graph['series'][0]['v'][-1])
+            self.assertIsNone(db.execute('SELECT cpu_busy_pct FROM host_sample WHERE ts=?',(slot,)).fetchone()[0])
+            db.close()
+
     def test_collector_real_proc_with_temporary_database(self):
         from dashboard.collector import Collector
         with tempfile.TemporaryDirectory() as temp:
