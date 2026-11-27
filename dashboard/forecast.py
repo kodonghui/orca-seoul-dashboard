@@ -25,10 +25,10 @@ def forecast(points, now, used, total):
 
 
 def record(db, now):
-    row=db.execute('SELECT disk_used_bytes,disk_total_bytes FROM host_sample WHERE disk_used_bytes IS NOT NULL AND disk_total_bytes IS NOT NULL ORDER BY ts DESC LIMIT 1').fetchone()
+    row=db.execute('SELECT disk_used_bytes,disk_avail_bytes FROM host_sample WHERE disk_used_bytes IS NOT NULL AND disk_avail_bytes IS NOT NULL ORDER BY ts DESC LIMIT 1').fetchone()
     if row is None:
         return
     points=db.execute('SELECT hour_ts,disk_used_avg FROM host_hourly WHERE hour_ts>=? AND hour_ts<=? ORDER BY hour_ts',(now-7*86400,now)).fetchall()
-    result=forecast(points,now,row[0],row[1])
+    result=forecast(points,now,row[0],row[0]+row[1])
     db.execute('INSERT OR REPLACE INTO disk_forecast VALUES (:computed_at,:status,:history_days,:used_bytes,:total_bytes,:growth_bytes_per_day,:eta_90_at)', result)
     db.commit()

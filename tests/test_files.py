@@ -39,3 +39,28 @@ class FilesTests(unittest.TestCase):
             self.assertTrue(files.allowed_root(root,[base]))
             root.rmdir();root.symlink_to(outside,target_is_directory=True)
             with self.assertRaises(files.Unavailable):files.safe_open(root,'secret',allowed_roots=[base])
+
+    def test_repeated_root_swap_never_reads_outside(self):
+        import threading
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';base.mkdir();root=base/'root';root.mkdir();(root/'target').write_text('inside')
+            stored=base/'stored';outside=Path(d)/'outside';outside.mkdir();(outside/'target').write_text('outside')
+            stop=threading.Event()
+            def swap():
+                while not stop.is_set():
+                    try:
+                        root.rename(stored);root.symlink_to(outside,target_is_directory=True);root.unlink();stored.rename(root)
+                    except OSError:
+                        pass
+            worker=threading.Thread(target=swap);worker.start()
+            try:
+                for _ in range(300):
+                    try:
+                        _,kind,data,_=files.read_preview(root,'target',allowed_roots=[base])
+                        self.assertEqual((kind,data),('text','inside'))
+                    except files.Unavailable:
+                        pass
+            finally:
+                stop.set();worker.join()
+                if root.is_symlink():root.unlink()
+                if stored.exists() and not root.exists():stored.rename(root)

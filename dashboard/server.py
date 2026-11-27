@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                     if kind!='image': self.problem(415,'not_previewable'); return
                     self.send_body(200,data,extra,{'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'"}); return
                 value={'name':Path(path).name,'relPath':path,'bytes':info.st_size,'modifiedAt':iso(info.st_mtime),'kind':kind,'text':data if kind=='text' else None,'imageUrl':('/api/image/'+quote(root_id,safe='')+'?path='+quote(path,safe='')) if kind=='image' else None,'reason':extra if kind=='none' else None}
-                self.json(200,value); return
+                self.json(200,value,{'Content-Disposition':'inline'}); return
             self.problem(404,'not_found')
         finally:
             db.close()

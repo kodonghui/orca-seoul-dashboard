@@ -30,7 +30,7 @@ def projects(db):
         items.append({'repoId':repo['repo_id'],'name':repo['name'],'footprintBytes':amount,'workspaceCount':len(ws),'archivedCount':sum(x['is_archived'] for x in ws),'newestChangeAt':iso(max(newest)) if newest else None,'measuredAt':iso(min(dates)) if dates else None,'botNames':names})
     items.sort(key=lambda x: x['footprintBytes'] if x['footprintBytes'] is not None else -1,reverse=True)
     un=[]
-    for row in db.execute("SELECT * FROM folder_size WHERE category IN ('codex_sessions','unattributed')"):
+    for row in db.execute("SELECT * FROM folder_size WHERE category IN ('codex_sessions','unattributed') OR (category='claude_sessions' AND owner_repo_id IS NULL)"):
         un.append({'label':Path(row['path']).name,'path':short(row['path']),'bytes':row['bytes'],'status':row['status']})
     return {'catalogAsOf':stamp(db),'items':items,'unattributed':{'bytes':sum(x['bytes'] or 0 for x in un),'items':un}}
 

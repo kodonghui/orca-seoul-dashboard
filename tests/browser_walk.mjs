@@ -23,7 +23,7 @@ try {
  let page;
  for(let i=0;i<100;i++){try{const list=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();page=list.find(x=>x.type==='page');if(page)break}catch{}await delay(100);if(i===99)throw Error('browser did not start')}
  const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
- let next=0, override=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}});
+ let next=0, override=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;if(data&&(!data.match||msg.params.request.url.includes(data.match))){call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}else call('Fetch.continueRequest',{requestId:msg.params.requestId}).catch(()=>{})}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
@@ -69,6 +69,11 @@ try {
  await waitFor("document.querySelector('#view')?.textContent.includes('0123456789abcdef')");
  await injected(200,{...summary,status:'unknown',unknownReason:'no_samples',asOf:null,staleMinutes:0},'첫 표본을 기다리는 중');
  await injected(200,{...summary,status:'unknown',unknownReason:'collector_stale',staleMinutes:4},'수집기가 4분 동안 기록하지 않음');
+ await call('Fetch.disable');override={status:500,body:problem(500,'오류'),match:'/api/metrics'};
+ await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics*'},{urlPattern:'*/api/services/failed'}]});
+ await evaluate("navigate('/resources?group=cpu&range=24h')");await waitFor("document.querySelector('#view')?.textContent.includes('불러오지 못했습니다') && document.querySelector('#view')?.textContent.includes('작업공간별 자원')");
+ override={status:500,body:problem(500,'오류'),match:'/api/services/failed'};
+ await evaluate("navigate('/alerts')");await waitFor("document.querySelector('#view')?.textContent.includes('불러오지 못했습니다') && document.querySelector('#view')?.textContent.includes('열린 경고')");
  await call('Fetch.disable');override=null;
  const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
  console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
