@@ -103,16 +103,25 @@ try {
  await injected(503,problem(503,'데이터를 준비하는 중입니다'),'데이터를 준비하는 중입니다');
  if(await evaluate("document.querySelectorAll('#view .cards .skel').length")!==5)throw Error('preparing state lost card skeletons');
  override={status:200,body:summary};await waitFor("document.querySelector('#view .verdict')!==null");
+ const exampleAlerts=[{name:'디스크 위험',level:'critical',ruleId:'disk_used_pct'},{name:'메모리 주의',level:'warning',ruleId:'mem_available_pct'},{name:'CPU 주의',level:'warning',ruleId:'cpu_busy_pct'}].map(a=>({...a,openedAt:new Date().toISOString()}));
+ await injected(200,{...summary,status:'critical',reasons:exampleAlerts,moreReasons:0,openAlerts:exampleAlerts},'디스크 위험');
+ await waitFor("document.querySelector('#view .verdict .big')?.textContent==='위험' && ['디스크 위험','메모리 주의','CPU 주의'].every(x=>document.querySelector('#view .verdict').textContent.includes(x))");
+ const exampleCards={...summary.cards,disk:{...summary.cards.disk,usedPct:37,availBytes:57*1073741824,level:'ok'}};
+ await injected(200,{...summary,status:'ok',unknownReason:null,reasons:[],openAlerts:[],cards:exampleCards},'37.0%');
+ await waitFor("Array.from(document.querySelectorAll('#view .card')).some(e=>e.textContent.includes('디스크') && e.textContent.includes('37.0%') && e.textContent.includes('57.0GB') && e.textContent.includes('괜찮음'))");
  await injected(200,{...summary,status:'warning',reasons:[{name:'디스크 주의'}],openAlerts:[{name:'디스크 주의',level:'warning',ruleId:'disk_used_pct',openedAt:new Date().toISOString()}]},'디스크 주의');
  if(!await evaluate("!!(document.querySelector('#view .panel').compareDocumentPosition(document.querySelector('#view .cards')) & Node.DOCUMENT_POSITION_FOLLOWING)"))throw Error('open alerts must precede cards');
  await injected(421,problem(421,'이 주소로는 열 수 없습니다'),'이 주소로는 열 수 없습니다');
+ await waitFor("document.querySelector('#view').textContent.includes('orca-seoul.tail59da22.ts.net:8790')");
  await injected(500,problem(500,'오류'),'불러오지 못했습니다');
  await waitFor("document.querySelector('#view')?.textContent.includes('0123456789abcdef')");
  const blankCards={...summary.cards,cpu:{...summary.cards.cpu,busyPct:null,stealPct:null},memory:{...summary.cards.memory,availableBytes:null,availablePct:null},disk:{...summary.cards.disk,usedPct:null,availBytes:null},load:{...summary.cards.load,load1:null,load5:null,load15:null},pressure:{...summary.cards.pressure,cpuSomeAvg60:null,memSomeAvg60:null,ioSomeAvg60:null}};
  await injected(200,{...summary,status:'unknown',unknownReason:'no_samples',asOf:null,staleMinutes:0,cards:blankCards},'첫 표본을 기다리는 중');
  await waitFor("document.querySelectorAll('#view .cards .val').length===5 && Array.from(document.querySelectorAll('#view .cards .val')).every(e=>e.textContent==='값 없음')");
- await injected(200,{...summary,status:'unknown',unknownReason:'collector_stale',staleMinutes:4},'수집기가 4분 동안 기록하지 않음');
+ const oldTime=new Date(Date.now()-4*60000).toISOString(),oldCards=Object.fromEntries(Object.entries(summary.cards).map(([key,value])=>[key,{...value,measuredAt:oldTime}]));
+ await injected(200,{...summary,status:'unknown',unknownReason:'collector_stale',staleMinutes:4,asOf:oldTime,cards:oldCards},'수집기가 4분 동안 기록하지 않음');
  if(await evaluate("document.querySelector('#view')?.textContent.includes('괜찮음')"))throw Error('stale page incorrectly reports okay');
+ await waitFor("document.querySelectorAll('#view .cards .stale').length===5 && document.querySelector('#view .cards').textContent.includes('4분 전') && Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent==='수집기 상태')");
  await injected(200,summary,levelsForTest(summary.status));
  override={status:500,body:problem(500,'오류')};await evaluate('render(true)');
  await waitFor("document.querySelector('#view .stalebar [data-retry]') && document.querySelector('#view .cards .card')");
@@ -124,6 +133,32 @@ try {
  override={status:500,body:problem(500,'오류'),match:'/api/services/failed'};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/services/failed'}]});
  await evaluate('render(true)');await waitFor("document.querySelector('#view')?.textContent.includes('불러오지 못했습니다') && document.querySelector('#view')?.textContent.includes('열린 경고') && document.querySelector('#view').textContent.includes('분 전 값') && document.querySelector('#view').textContent.includes('0123456789abcdef') && document.querySelector('#view [data-retry]')");
  await call('Fetch.disable');override=null;
+ // Exercise first-load and background errors for every screen using the same real catalogue.
+ const failures=[
+  ['/', '/api/summary',"document.querySelector('#view .verdict')!==null",false],
+  ['/resources?group=cpu&range=24h','/api/metrics',"document.querySelector('#view h1')?.textContent==='자원'",true],
+  ['/resources/'+usage.items[0].bucketId,'/api/usage/'+usage.items[0].bucketId,"document.querySelector('#view h1')!==null",false],
+  ['/disk','/api/disk',"document.querySelector('#view h1')?.textContent==='디스크'",false],
+  ['/projects','/api/projects',"document.querySelector('#view h1')?.textContent==='프로젝트와 봇'",false],
+  ['/projects/'+encodeURIComponent(project.repoId),'/api/projects/'+encodeURIComponent(project.repoId),"document.querySelector('#view h1')!==null",false],
+  ['/browse/'+encodeURIComponent(work.workspaceId),'/api/browse/'+encodeURIComponent(work.workspaceId),"document.querySelector('#view h1')!==null",false],
+  ['/file/'+encodeURIComponent(work.workspaceId)+'?path=README.md','/api/preview/'+encodeURIComponent(work.workspaceId),"document.querySelector('#view h1')?.textContent==='README.md'",null],
+  ['/alerts','/api/services/failed',"document.querySelector('#view h1')?.textContent==='경고'",true],
+  ['/collector','/api/collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'",false]
+ ];
+ for(const [route,endpoint,condition,partial] of failures){
+  await evaluate('resourcesCache={series:null,usage:null};alertsCache={alerts:null,services:null};ready=false');
+  override={status:500,body:problem(500,'오류')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});
+  await evaluate(`navigate(${JSON.stringify(route)})`);
+  await waitFor("document.querySelector('#view')?.textContent.includes('불러오지 못했습니다') && document.querySelector('#view').textContent.includes('0123456789abcdef') && document.querySelector('#view [data-retry]')");
+  await call('Fetch.disable');override=null;
+  if(partial===null)continue;
+  await evaluate(`navigate(${JSON.stringify(route)})`);await waitFor(condition);
+  override={status:500,body:problem(500,'오류')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});await evaluate('render(true)');
+  await waitFor(partial?"document.querySelector('#view').textContent.includes('분 전 값') && document.querySelector('#view [data-retry]')":"document.querySelector('#view .stalebar [data-retry]')");
+  await call('Fetch.disable');override=null;
+ }
+ console.log('PASS: injected initial and background errors across 10 screen types');
  const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
  console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
 } finally {
