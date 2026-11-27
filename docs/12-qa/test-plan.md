@@ -12,14 +12,14 @@
 | TC-006 | SPEC-006 경고 목록·이력 | Given 경고 3개가 열렸다 닫혔을 때, Then 이력에 3줄이 최근 순으로 보인다 | api / agent | gate | pass | 개발 서버 ed6e954, tests/test_contracts.py 및 tests/browser_walk.mjs: 경고 세 건의 최근 순 이력 |
 | TC-007 | SPEC-007 디스크 소진 예상일 | Given 지난 7일 하루 1GB씩 늘고 사용 19GB/90GB일 때, Then 예상일은 약 62일 뒤다. Given 기록이 2일일 때, Then "판단 보류(기록 2일)" | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_forecast.py 및 브라우저 주입: 62일 예상과 기록 2일 판단 보류 |
 | TC-008 | SPEC-008 디스크 내역 | Given `/tmp` 7.6G·작업공간 15.6G·사용 33G일 때, Then `/tmp`가 약 23%로 보인다 | api / agent | gate | pass | 개발 서버 9c1a73b, tests/test_disk_api.py 및 tests/browser_walk.mjs: 임시 파일 7.6GB/33GB 약 23% |
-| TC-009 | SPEC-010 호스트 표본 수집 | Given 수집기가 5분 멈췄을 때, Then 그 5분은 행이 없고 그래프에서 끊겨 보인다 | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_metrics.py 및 브라우저 주입: 누락 5분과 그래프 단절 |
+| TC-009 | SPEC-010 호스트 표본 수집 | Given 수집기가 5분 멈췄을 때, Then 그 5분은 행이 없고 그래프에서 끊겨 보인다 PSI 원본 18개 열이 수집·저장된다(BUG-002). | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_metrics.py 및 브라우저 주입: 누락 5분과 그래프 단절; tests/test_psi_schema.py: PSI 열·값 검증 |
 | TC-010 | SPEC-011 프로세스 귀속 | Given cwd가 `~/.orca/bots/bot-3`인 claude 프로세스, Then 그 CPU·RSS는 봇 실장님 버킷에 들어간다. Given cwd가 `/`인 `orca-provider-e`의 자식이 `~/orca/workspaces/orca-seoul-dashboard/ddd`에 있을 때, Then 자식은 `ddd`, 부모는 "Orca 공통" | api / agent | gate | pass | 개발 서버 ed6e954, tests/test_usage.py와 실제 /proc: 봇·작업공간 cwd 및 Orca 부모 귀속 |
 | TC-011 | SPEC-012 보관·집계·삭제 | Given 15일 전 원본이 있을 때, When 삭제가 돌면, Then 원본은 없고 그 시간의 집계는 남는다 | api / agent | gate | pass | 개발 서버 9c1a73b, tests/test_retention.py: 원본 삭제와 시간 집계 보존 |
-| TC-012 | SPEC-013 추이 조회 | Given 기간 7d, Then CPU 계열 점은 1,008개 이하이고 수집기가 멈춘 구간은 null이다 | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_metrics.py 및 브라우저 주입: 7일 1,008점 이하와 빈 구간 |
-| TC-013 | SPEC-014 작업공간별 자원 순위 | Given 지난 1시간 봇 실장님이 CPU 40%로 가장 높을 때, Then 1위에 실장님이 보인다 | api / agent | gate | pass | 개발 서버 c7b111a, tests/test_metrics.py 및 tests/browser_walk.mjs: 봇 CPU 40% 1위 |
-| TC-014 | SPEC-015 폴더 크기 측정 | Given `/tmp`를 측정할 때 다른 사용자 파일이 있으면, Then 읽을 수 있는 부분 합과 `partial`이 남는다 | api / agent | gate | pass | 개발 서버 ff0236a, 실제 30분 예약 측정: /tmp partial과 읽을 수 있는 8,241,405,707바이트를 임시 DB에 저장 |
+| TC-012 | SPEC-013 추이 조회 | Given 기간 7d, Then CPU 계열 점은 1,008개 이하이고 수집기가 멈춘 구간은 null이다 90일에는 2,160점과 가용 메모리 시간 최대를 보존한다(BUG-003·007). | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_metrics.py 및 브라우저 주입: 7일 1,008점 이하와 빈 구간; tests/test_metrics.py·test_retention.py: 90일 상한·가용 메모리 최대 |
+| TC-013 | SPEC-014 작업공간별 자원 순위 | Given 지난 1시간 봇 실장님이 CPU 40%로 가장 높을 때, Then 1위에 실장님이 보인다 한 분 40%, 다음 분 프로세스 없음이면 평균은 20%다(BUG-023). | api / agent | gate | pass | 개발 서버 c7b111a, tests/test_metrics.py 및 tests/browser_walk.mjs: 봇 CPU 40% 1위; tests/test_usage.py: 프로세스 없는 분의 0을 평균에 포함 |
+| TC-014 | SPEC-015 폴더 크기 측정 | Given `/tmp`를 측정할 때 다른 사용자 파일이 있으면, Then 읽을 수 있는 부분 합과 `partial`이 남는다 탐색 중 디렉터리가 외부 링크로 바뀌어도 외부를 읽지 않는다(BUG-013). | api / agent | gate | pass | 개발 서버 ff0236a, 실제 30분 예약 측정: /tmp partial과 읽을 수 있는 8,241,405,707바이트를 임시 DB에 저장; tests/test_sizes.py: 디렉터리 교체 중 no-follow |
 | TC-015 | SPEC-016 지난 기록 채우기 | Given sa20~sa27이 있을 때, Then 7d 그래프가 첫날부터 10분 간격으로 보인다 | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_backfill.py: 합성 sa20~27 7일, 실제 시작 시 sysstat 234개 가져오기 |
-| TC-016 | SPEC-017 실패한 서비스 목록 | Given 실패 서비스 1개, Then 경고 화면에 이름과 실패 시각이 보이고 상태 판정은 바뀌지 않는다 | api / agent | gate | pass | 개발 서버 ed6e954, tests/test_jobs.py·test_acceptance.py 및 브라우저: 실패 서비스 시각과 판정 독립 |
+| TC-016 | SPEC-017 실패한 서비스 목록 | Given 실패 서비스 1개, Then 경고 화면에 이름과 실패 시각이 보이고 상태 판정은 바뀌지 않는다 사용자 서비스 조회에 필요한 XDG 런타임을 설정한다(BUG-016). | api / agent | gate | pass | 개발 서버 ed6e954, tests/test_jobs.py·test_acceptance.py 및 브라우저: 실패 서비스 시각과 판정 독립; XDG_RUNTIME_DIR로 실제 사용자 systemctl 조회 확인; systemd 서비스 안에서는 미확인 |
 | TC-017 | SPEC-018 서버 정리 기록 | Given 파일에 시험 실행 1줄만 있을 때, Then "아직 실제 정리 없음"과 "시험 실행 MM-DD HH:mm, 지울 예정 1.1GB"가 보인다 | api / agent | gate | pass | 개발 서버 9c1a73b, tests/test_jobs.py 및 tests/browser_walk.mjs: 시험 실행만 있을 때 안내 |
 | TC-018 | SPEC-019 수집기 상태 | Given Orca CLI가 실패했을 때, Then 카탈로그 작업에 `orca_cli_failed`와 마지막 성공 시각이 보인다 | api / agent | gate | pass | 개발 서버 ed6e954, tests/test_jobs.py 및 브라우저: 카탈로그 오류 코드와 마지막 성공 보존 |
 | TC-019 | SPEC-020 카탈로그 갱신 | Given marong2에 작업공간 3개와 bare 저장소가 있을 때, Then marong2 아래 작업공간 3개가 보인다. Given 작업공간이 목록에서 빠질 때, Then 5분 안에 "사라짐"으로 바뀌고 지난 자원 기록은 남는다 | api / agent | gate | pass | 개발 서버 b940a0e, tests/test_catalog.py 및 tests/catalog_schedule_run.py: 합성 Orca 목록의 5분 주기 제거와 표본 보존 |
@@ -33,13 +33,13 @@
 
 ## 해당 없음으로 정의된 상태
 
-미실행 19개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
+미실행 21개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
 
 ## API 응답·화면 상태·흐름 이동
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-027 | API-001#200 (SPEC-001·SPEC-002·SPEC-005·SPEC-019) | /api/summary의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-027 | API-001#200 (SPEC-001·SPEC-002·SPEC-005·SPEC-019) | /api/summary의 200 응답 형태·효과를 계약과 비교한다. 동시 수집 중 한 응답은 한 DB 스냅샷만 읽는다(BUG-034). | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교; tests/test_contracts.py: 요청 중 갱신의 스냅샷 일관성 |
 | TC-028 | API-001#421 (SPEC-001·SPEC-002·SPEC-005·SPEC-019) | /api/summary의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-029 | API-001#503 (SPEC-001·SPEC-002·SPEC-005·SPEC-019) | /api/summary의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-030 | API-001#default (SPEC-001·SPEC-002·SPEC-005·SPEC-019) | /api/summary의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 오류 500은 주입 |
@@ -53,7 +53,7 @@
 | TC-038 | API-003#421 (SPEC-014·SPEC-011) | /api/usage의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-039 | API-003#503 (SPEC-014·SPEC-011) | /api/usage의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-040 | API-003#default (SPEC-014·SPEC-011) | /api/usage의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 오류 500은 주입 |
-| TC-041 | API-004#200 (SPEC-014) | /api/usage/{bucketId}의 200 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
+| TC-041 | API-004#200 (SPEC-014) | /api/usage/{bucketId}의 200 응답 형태·효과를 계약과 비교한다. 90일 버킷 계열에는 시간 최대가 포함된다(BUG-008). | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교; tests/test_metrics.py: 버킷 90일 최대 계열 |
 | TC-042 | API-004#400 (SPEC-014) | /api/usage/{bucketId}의 400 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-043 | API-004#404 (SPEC-014) | /api/usage/{bucketId}의 404 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-044 | API-004#421 (SPEC-014) | /api/usage/{bucketId}의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
@@ -109,7 +109,7 @@
 | TC-094 | API-014#421 (SPEC-019) | /api/collector의 421 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-095 | API-014#503 (SPEC-019) | /api/collector의 503 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 200 JSON은 스키마 비교 |
 | TC-096 | API-014#default (SPEC-019) | /api/collector의 default 응답 형태·효과를 계약과 비교한다. | api | gate | pass | 개발 서버 9c1a73b, tests/test_contracts.py; 오류 500은 주입 |
-| TC-097 | SCR-001#normal (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 실제 표본 판정·카드·반응형 배치 |
+| TC-097 | SCR-001#normal (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. 사이트맵의 각 화면 주소를 직접 열 수 있다(BUG-010). | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 실제 표본 판정·카드·반응형 배치; tests/test_server.py: 확정 화면 경로 직접 열기 |
 | TC-098 | SCR-001#warning (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 5b3a52a, tests/browser_walk.mjs: 주의 판정·이유·해당 카드 등급 |
 | TC-099 | SCR-001#loading (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 요약 요청을 보류한 동안 회색 자리 |
 | TC-100 | SCR-001#preparing (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 503 준비 표시·카드 자리와 10초 자동 재시도 |
@@ -118,7 +118,7 @@
 | TC-103 | SCR-001#error (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 첫 오류·식별자·이전 값과 재시도 |
 | TC-104 | SCR-001#misdirected (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 c3dddaf, tests/browser_walk.mjs: 421 메시지와 허용 주소 |
 | TC-105 | SCR-001#permission (SPEC-001·SPEC-002) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-106 | SCR-002#normal (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 실제 API 목록과 393·1366px 배치 확인 |
+| TC-106 | SCR-002#normal (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. 그래프에서 시각을 고르면 해당 시각의 값이 보인다(BUG-030). | agent | gate | pass | Chromium tests/browser_walk.mjs: 실제 API 목록과 393·1366px 배치 확인; tests/browser_walk.mjs: 그래프 포인터 선택 |
 | TC-107 | SCR-002#gaps (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: null 구간 회색 표시와 기록 없음 |
 | TC-108 | SCR-002#loading (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-109 | SCR-002#empty (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 03d68aa, tests/browser_walk.mjs: 빈 그래프와 빈 순위 안내 |
@@ -128,7 +128,7 @@
 | TC-113 | SCR-002#stale (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-114 | SCR-002#preparing (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-115 | SCR-002#permission (SPEC-013·SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-116 | SCR-003#normal (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 정상 및 수집 오류 표시 응답 주입 |
+| TC-116 | SCR-003#normal (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. 활성 작업공간 경로를 누르면 해당 폴더가 열린다(BUG-029). | agent | gate | pass | Chromium tests/browser_walk.mjs: 정상 및 수집 오류 표시 응답 주입; tests/browser_walk.mjs: 활성 자원 경로에서 폴더 이동 |
 | TC-117 | SCR-003#removed (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-118 | SCR-003#loading (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-119 | SCR-003#empty (SPEC-014) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
@@ -197,7 +197,7 @@
 | TC-182 | SCR-009#stale (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-183 | SCR-009#preparing (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 e19877e, tests/browser_walk.mjs: 503 표시와 10초 자동 복구 |
 | TC-184 | SCR-009#permission (SPEC-006·SPEC-017) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
-| TC-185 | SCR-010#normal (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 표시와 응답 주입 |
+| TC-185 | SCR-010#normal (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. 측정 전 작업도 표시되고 완료 작업에 소요 시간이 남는다(BUG-017·022). | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 표시와 응답 주입; tests/test_sizes.py·test_contracts.py: 소요 시간과 실행 전 10개 작업 |
 | TC-186 | SCR-010#job-error (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | Chromium tests/browser_walk.mjs: 정상 및 수집 오류 표시 응답 주입 |
 | TC-187 | SCR-010#loading (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | pass | 개발 서버 ed3118e, tests/browser_walk.mjs: 요청 보류 중 화면별 로딩 자리 확인 |
 | TC-188 | SCR-010#empty (SPEC-019) | 해당 화면 상태의 표시와 다음 동작을 화면 정의와 비교한다. | agent | gate | not run | 개발 서버 미실행 |
@@ -320,6 +320,14 @@
 | TC-305 | FL-007-collector e18 | 흐름 이동을 확인한다: C3 e18@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 디스크 예상 결과가 임시 DB에 저장 |
 | TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | not run | 강제 검사: tests/test_schedule.py의 예약 시각 모의 통과; 실제 예약 시각의 무강제 실행 확인 필요 |
 | TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | not run | 강제 검사: tests/test_host.py의 읽기 실패 주입 통과; 자연 수집 중 실제 실패 확인 필요 |
+
+
+| TC-308 | BUG-001 로컬 화면 상태 파서 | Given 08 화면 정의 10개, Then NEXUS 화면 상태 파서가 각각 상태 패널을 만든다 | agent | gate | pass | 로컬 NEXUS drawer 541adaf: 10개 문서 파싱, tests/test_screen_states.py 형식 회귀 |
+| TC-309 | BUG-001 실제 NEXUS 화면 상태 그림 | Given 수정안이 기본 브랜치에 반영됨, Then NEXUS에서 08 화면 그림 10개가 보인다 | agent | gate | not run | 병합 전 실제 NEXUS는 이전 기본 브랜치만 표시; 승인 후 확인 필요 |
+
+
+| TC-310 | BUG-025 검토된 배포 파일 추출 | Given 수정되지 않은 최종 커밋과 추적하지 않는 파일, Then 추적 파일만 내보내고 변경된 작업 트리는 거절한다 | contract | gate | pass | tests/test_deploy.py: 임시 Git 저장소에서 검토 파일 추출과 거절 확인 |
+| TC-311 | BUG-024·027 root 설치 실패와 복구 | Given 방화벽 시작 실패 또는 설치 도중 오류, Then 대시보드가 시작되지 않고 이번 설치 흔적이 정리되며 기존 데이터는 보존된다 | device | gate | not run | root 설치·방화벽 변경 금지로 실행하지 않음; 승인 후 격리 환경 필요 |
 
 ## 기기·접근 조합
 

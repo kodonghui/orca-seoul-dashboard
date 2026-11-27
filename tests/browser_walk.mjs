@@ -243,6 +243,8 @@ try {
  const hourlyMetric={...resourceApi,range:'90d',resolution:'1h',aggregate:'hourly',series:[{...resourceApi.series[0],t:[new Date(Date.now()-7200000).toISOString(),new Date(Date.now()-3600000).toISOString(),new Date().toISOString()],v:[10,null,30],vMax:[15,null,35]}]};
  override={byUrl:{'/api/metrics':{status:200,body:hourlyMetric},'/api/usage':{status:200,body:usage}}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics?*'},{urlPattern:'*/api/usage?*'}]});
  await evaluate("navigate('/resources?group=cpu&range=90d')");await waitFor("document.querySelector('#view').textContent.includes('파랑 평균 · 보라 최대') && document.querySelector('#view').textContent.includes('기록 없음') && document.querySelector('#view .resource-row')");
+ await evaluate("(()=>{const svg=document.querySelector('#view .chart svg[data-chart-pick]'),r=svg.getBoundingClientRect();svg.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r.left+1,clientY:r.top+1}))})()");
+ await waitFor("document.querySelector('#view .chart output')?.textContent.includes('10.0')");
  const completeMinute={...resourceApi,range:'1h',resolution:'1m',series:[{...resourceApi.series[0],t:[new Date(Date.now()-60000).toISOString(),new Date().toISOString()],v:[10,30]}]};
  override={byUrl:{'/api/metrics':{status:200,body:completeMinute},'/api/usage':{status:200,body:usage}}};await evaluate("navigate('/resources?group=cpu&range=1h')");
  await waitFor("document.querySelector('#view .chart svg polyline') && !document.querySelector('#view .chart svg rect') && document.querySelector('#view .resource-row')");
@@ -294,9 +296,10 @@ try {
  await evaluate("navigate('/collector')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('Orca 목록 읽기 실패') && e.textContent.includes('마지막 성공') && e.textContent.includes('60분 전') && e.textContent.includes('오류 ') && e.textContent.includes('0분 전'))");
  await call('Fetch.disable');override=null;
  const bucketFixture=await (await fetch(url+'/api/usage/'+usage.items[0].bucketId+'?range=1h')).json(),bucketUrl='/resources/'+usage.items[0].bucketId,bucketPattern='*/api/usage/'+usage.items[0].bucketId+'?*';
- const normalBucket={...bucketFixture,bucket:{...bucketFixture.bucket,label:'시험 자원',projectName:'시험 프로젝트'},series:bucketFixture.series.map(x=>({...x,t:[new Date(Date.now()-60000).toISOString(),new Date().toISOString()],v:[10,20]}))};
+ const normalBucket={...bucketFixture,bucket:{...bucketFixture.bucket,label:'시험 자원',projectName:'시험 프로젝트',workspaceId:work.workspaceId,path:work.path,removedAt:null},series:bucketFixture.series.map(x=>({...x,t:[new Date(Date.now()-60000).toISOString(),new Date().toISOString()],v:[10,20]}))};
  override={status:200,body:normalBucket};await call('Fetch.enable',{patterns:[{urlPattern:bucketPattern}]});await evaluate(`navigate(${JSON.stringify(bucketUrl)})`);
  await waitFor("document.querySelector('#view h1')?.textContent.includes('시험 자원') && document.querySelector('#view').textContent.includes('시험 프로젝트') && document.querySelectorAll('#view .chart svg').length===2");
+ await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor("location.pathname.startsWith('/browse/') && document.querySelector('#view h1')!==null");
  await call('Fetch.disable');override=null;
  override={status:200,body:{...bucketFixture,bucket:{...bucketFixture.bucket,removedAt:new Date().toISOString(),workspaceId:null}}};await call('Fetch.enable',{patterns:[{urlPattern:bucketPattern}]});
  await evaluate(`navigate(${JSON.stringify(bucketUrl)})`);await waitFor("document.querySelector('#view h1')?.textContent.includes('사라짐')");

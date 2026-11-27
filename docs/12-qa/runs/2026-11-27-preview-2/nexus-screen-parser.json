@@ -1,0 +1,7 @@
+{
+  "status": "pass",
+  "drawerCommit": "541adaf",
+  "screenDocuments": 10,
+  "failedDocuments": 0,
+  "scope": "Local NEXUS screen-state parser; deployed NEXUS rendering has not been checked"
+}
