@@ -213,12 +213,16 @@ a.row:hover{background:var(--layer-hover-01)}
 .row .meta{grid-column:1/-1;font-size:13px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 10px}
 .row .right{text-align:right;font-weight:600}
 
+.resource-header,.project-header{display:none}
 .resource-row{grid-template-areas:"name cpu" "detail detail" "memory memory"}
 .resource-name{grid-area:name}.resource-cpu{grid-area:cpu}.resource-memory{grid-area:memory}.resource-detail{grid-area:detail}
 .resource-memory,.resource-detail,.project-workspaces,.project-detail{font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}
 .project-row{grid-template-areas:"name size" "workspaces workspaces" "detail detail"}
 .project-name{grid-area:name}.project-size{grid-area:size}.project-workspaces{grid-area:workspaces}.project-detail{grid-area:detail}
 @media (min-width:1024px){
+ .resource-header,.project-header{display:grid;gap:12px;font-size:13px;color:var(--text-secondary);padding:0 0 8px}
+ .resource-header{grid-template-columns:minmax(0,1.5fr) minmax(65px,.6fr) minmax(0,1.4fr) minmax(0,1.5fr)}
+ .project-header{grid-template-columns:minmax(0,1.2fr) minmax(75px,.6fr) minmax(0,1fr) minmax(0,2fr)}
  .resource-row{grid-template-areas:"name cpu memory detail";grid-template-columns:minmax(0,1.5fr) minmax(65px,.6fr) minmax(0,1.4fr) minmax(0,1.5fr)}
  .project-row{grid-template-areas:"name size workspaces detail";grid-template-columns:minmax(0,1.2fr) minmax(75px,.6fr) minmax(0,1fr) minmax(0,2fr)}
 }

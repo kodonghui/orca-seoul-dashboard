@@ -47,6 +47,7 @@ try {
  const work=detail.paths.find(x=>x.path.endsWith('/orca-seoul-dashboard/build')&&x.workspaceId);if(!work)throw Error('test workspace missing');
  await clickHref('#resources/cpu');await waitFor("document.querySelector('#view h1')?.textContent==='자원'");
  const resourceApi=await (await fetch(url+'/api/metrics?range=24h&group=cpu')).json();await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(resourceApi.series[0].label)})`);
+ if(!await evaluate("['1h','24h','7d','14d','90d'].every(x=>document.querySelector('#view button[data-range=\"'+x+'\"]'))"))throw Error('resource period controls incomplete');
  await waitFor("!!document.querySelector('button[data-range=\"7d\"]')");await evaluate("document.querySelector('button[data-range=\"7d\"]').click()");await waitFor("location.search.includes('range=7d') && document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await call('Page.reload');await waitFor("document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await evaluate('history.back()');await waitFor("location.pathname==='/resources' && !location.search.includes('range=7d')");
  const usage=await (await fetch(url+'/api/usage?range=1h')).json();if(!usage.items.length)throw Error('usage sample missing');
  const bucketHref='#bucket/'+usage.items[0].bucketId;await clickHref(bucketHref);await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`);
@@ -74,6 +75,9 @@ try {
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
  if(!await evaluate("!!document.querySelector('#view details summary')"))throw Error('archived disclosure missing');
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`);
+ const listingApi=await (await fetch(url+'/api/browse/'+encodeURIComponent(work.workspaceId)+'?path=')).json();
+ const listingNames=await evaluate("Array.from(document.querySelectorAll('#file-entries .file-row')).map(e=>e.dataset.fileName)");
+ if(listingNames.join('\n')!==listingApi.entries.map(x=>x.name).join('\n') || listingApi.entries.some((x,i,a)=>x.type==='dir'&&a.slice(0,i).some(y=>y.type!=='dir')))throw Error('folder listing order differs from directory-first API');
  if(await evaluate("getComputedStyle(document.querySelector('#view .file-header')).display!=='none' || document.querySelector('#view .file-time').getBoundingClientRect().top<=document.querySelector('#view .file-name').getBoundingClientRect().top"))throw Error('mobile folder rows are not two lines');
  await evaluate("document.querySelector('[data-file-sort=size]').click()");
  const sortedSizes=await evaluate("Array.from(document.querySelectorAll('#file-entries [data-file-size]')).map(e=>Number(e.dataset.fileSize))");
@@ -99,7 +103,7 @@ try {
    const checks=[['status',"document.querySelector('#view .verdict')!==null"],['resources',"document.querySelector('#view h1')?.textContent==='자원'"],['bucket/'+usage.items[0].bucketId,`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`],['disk',"document.querySelector('#view h1')?.textContent==='디스크'"],['projects',"document.querySelector('#view h1')?.textContent==='프로젝트와 봇'"],['project/'+encodeURIComponent(project.repoId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`],['browse/'+encodeURIComponent(work.workspaceId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`],['preview/'+encodeURIComponent(work.workspaceId)+'/README.md',"document.querySelector('#view h1')?.textContent==='README.md'"],['alerts',"document.querySelector('#view h1')?.textContent==='경고'"],['collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'"]];
    for(const width of [360,393,768,1024,1366,1440]){
      await call('Emulation.setDeviceMetricsOverride',{width,height:width<=393?852:900,deviceScaleFactor:1,mobile:width<=767});
-     for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);if(width===1366&&(route==='projects'||route==='resources')){const selector=route==='projects'?'.project-row':'.resource-row';const ordered=await evaluate(`Array.from(document.querySelector('#view ${selector}')?.children||[]).map(e=>e.getBoundingClientRect().x)`);if(ordered.length!==4 || ordered.some((x,i)=>i>0&&x<=ordered[i-1]))throw Error('desktop rows are not four columns: '+route)}if(width===1366&&route.startsWith('browse/')){const columns=await evaluate("Array.from(document.querySelectorAll('#view .file-row:first-child > span')).map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y}))");if(columns.length!==4 || !([0,2,1,3].map(i=>columns[i].x).every((x,i,a)=>i===0||x>a[i-1])) || await evaluate("getComputedStyle(document.querySelector('#view .file-header')).display==='none'"))throw Error('desktop folder rows are not four columns')}await pageCheck()}
+     for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);if((width===393||width===1366)&&route==='resources'){const height=await evaluate("document.querySelector('#view .panel .chart svg')?.getBoundingClientRect().height");if(height!==(width===393?200:320))throw Error('resource chart height: '+height)}if(width===1366&&(route==='projects'||route==='resources')){const selector=route==='projects'?'.project-row':'.resource-row';const ordered=await evaluate(`Array.from(document.querySelector('#view ${selector}')?.children||[]).map(e=>e.getBoundingClientRect().x)`);if(ordered.length!==4 || ordered.some((x,i)=>i>0&&x<=ordered[i-1]) || await evaluate(`getComputedStyle(document.querySelector('#view ${route==='projects'?'.project-header':'.resource-header'}')).display==='none'`))throw Error('desktop rows are not four columns: '+route)}if(width===1366&&route.startsWith('browse/')){const columns=await evaluate("Array.from(document.querySelectorAll('#view .file-row:first-child > span')).map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y}))");if(columns.length!==4 || !([0,2,1,3].map(i=>columns[i].x).every((x,i,a)=>i===0||x>a[i-1])) || await evaluate("getComputedStyle(document.querySelector('#view .file-header')).display==='none'"))throw Error('desktop folder rows are not four columns')}await pageCheck()}
    }
    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
    for(const width of [393,1366]){
@@ -120,12 +124,16 @@ try {
  await injected(503,problem(503,'데이터를 준비하는 중입니다'),'데이터를 준비하는 중입니다');
  if(await evaluate("document.querySelectorAll('#view .cards .skel').length")!==5)throw Error('preparing state lost card skeletons');
  override={status:200,body:summary};await waitFor("document.querySelector('#view .verdict')!==null");
- const exampleAlerts=[{name:'디스크 위험',level:'critical',ruleId:'disk_used_pct'},{name:'메모리 주의',level:'warning',ruleId:'mem_available_pct'},{name:'CPU 주의',level:'warning',ruleId:'cpu_busy_pct'}].map(a=>({...a,openedAt:new Date().toISOString()}));
+ const exampleAlerts=[{name:'디스크 위험',level:'critical',ruleId:'disk_used_pct'},{name:'메모리 주의',level:'warning',ruleId:'mem_available_pct'},{name:'CPU 주의',level:'warning',ruleId:'cpu_busy_pct'}].map(a=>({...a,openedAt:new Date().toISOString(),lastValue:87,threshold:85}));
  await injected(200,{...summary,status:'critical',reasons:exampleAlerts,moreReasons:0,openAlerts:exampleAlerts},'디스크 위험');
  await waitFor("document.querySelector('#view .verdict .big')?.textContent==='위험' && ['디스크 위험','메모리 주의','CPU 주의'].every(x=>document.querySelector('#view .verdict').textContent.includes(x))");
+ await waitFor("Array.from(document.querySelectorAll('#view .panel a.row')).some(e=>e.textContent.includes('CPU 주의') && e.textContent.includes('주의') && e.textContent.includes('0분 전') && e.textContent.includes('현재 87.0 / 기준 85.0'))");
+ await clickHref('#resources/cpu/1h');await waitFor("location.pathname==='/resources' && location.search.includes('group=cpu') && location.search.includes('range=1h')");
+ await evaluate("navigate('/')");await waitFor("document.querySelector('#view .verdict .big')?.textContent==='위험'");
  const exampleCards={...summary.cards,disk:{...summary.cards.disk,usedPct:37,availBytes:57*1073741824,level:'ok'}};
  await injected(200,{...summary,status:'ok',unknownReason:null,reasons:[],openAlerts:[],cards:exampleCards},'37.0%');
  await waitFor("Array.from(document.querySelectorAll('#view .card')).some(e=>e.textContent.includes('디스크') && e.textContent.includes('37.0%') && e.textContent.includes('57.0GB') && e.textContent.includes('괜찮음'))");
+ await waitFor("document.querySelector('#view .panel').textContent.includes('열린 경고가 없습니다')");
  const warningCards={...summary.cards,disk:{...summary.cards.disk,level:'warning'}};
  await injected(200,{...summary,status:'warning',reasons:[{name:'디스크 주의'}],cards:warningCards,openAlerts:[{name:'디스크 주의',level:'warning',ruleId:'disk_used_pct',openedAt:new Date().toISOString()}]},'디스크 주의');
  await waitFor("document.querySelector('#view .verdict .big')?.textContent==='주의' && Array.from(document.querySelectorAll('#view .card')).some(e=>e.textContent.includes('디스크') && e.textContent.includes('주의'))");
@@ -196,7 +204,7 @@ try {
   override=null;await call('Fetch.continueRequest',{requestId:heldRequest});heldRequest=null;await call('Fetch.disable');await waitFor(condition);
  }
  console.log('PASS: nine additional loading layouts');
- for(const [route,endpoint,condition] of failures.slice(1)){
+ for(const [route,endpoint,condition] of (process.env.QA_FAST?[]:failures.slice(1))){
   console.log('preparing-case',route);
   await evaluate('resourcesCache={series:null,usage:null};alertsCache={alerts:null,services:null};ready=false');
   override={status:503,body:problem(503,'데이터를 준비하는 중입니다')};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});
@@ -204,7 +212,7 @@ try {
   await call('Fetch.disable');override=null;
   await waitFor(`(${condition}) && !document.querySelector('#view').textContent.includes('데이터를 준비하는 중입니다')`,300);
  }
- console.log('PASS: nine additional preparing states automatically recover');
+ if(!process.env.QA_FAST)console.log('PASS: nine additional preparing states automatically recover');
  const nowForGap=Date.now(),gapTimes=Array.from({length:9},(_,i)=>new Date(nowForGap-(8-i)*60000).toISOString());
  const gapSeries={...resourceApi,range:'1h',historyStart:gapTimes[0],series:[{...resourceApi.series[0],t:gapTimes,v:[20,30,null,null,null,null,null,40,50]}]};
  override={status:200,body:gapSeries};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics?*'}]});
@@ -220,11 +228,15 @@ try {
  await call('Fetch.disable');override=null;
  await evaluate("navigate('/resources?group=invalid&range=bad')");await waitFor("document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다') && document.querySelector('#view').textContent.includes('기본값(24시간·CPU)으로 보기')");
  await evaluate(`navigate(${JSON.stringify('/resources/'+usage.items[0].bucketId+'?range=bad')})`);await waitFor("document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다') && document.querySelector('#view').textContent.includes('자원 순위로')");
+ const normalDisk={...diskApi,usage:{...diskApi.usage,usedPct:37,usedBytes:37e9,totalBytes:100e9,availBytes:57*1073741824,level:'ok'},forecast:{...diskApi.forecast,status:'ok',eta90At:new Date(Date.now()+62*86400000).toISOString(),growthBytesPerDay:1e9,level:'ok'},cleanup:{...diskApi.cleanup,lastApplied:{at:new Date().toISOString(),freedBytes:1073741824,worktreesRemovedCount:2,categories:{tmp:{count:3,bytes:1024}}}},breakdown:{consistent:true,categories:[{category:'workspace',label:'작업공간',bytes:20,pct:50,measuredAt:new Date().toISOString(),top:[]}]}};
+ override={status:200,body:normalDisk};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});await evaluate("navigate('/disk')");
+ await waitFor("document.querySelector('#view').textContent.includes('37.0%') && document.querySelector('#view').textContent.includes('여유 57.0GB') && document.querySelector('#view').textContent.includes('약 62일 뒤') && document.querySelector('#view meter') && document.querySelector('#view').textContent.includes('마지막 실제 정리') && document.querySelector('#view').textContent.includes('작업공간 2개')");
+ await call('Fetch.disable');override=null;
  const forecastExample={...diskApi,forecast:{...diskApi.forecast,status:'ok',eta90At:new Date(Date.now()+62*86400000).toISOString(),growthBytesPerDay:1000000000,level:'ok'}};
  override={status:200,body:forecastExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});
- await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view').textContent.includes('약 62일 뒤')");
+ await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view').textContent.includes('약 62일 뒤') && document.querySelector('#view').textContent.includes('무엇이 쓰고 있나')");
  override={status:200,body:{...forecastExample,forecast:{...forecastExample.forecast,status:'not_growing',eta90At:null},breakdown:{consistent:false,categories:[{category:'workspace',label:'작업공간',bytes:null,pct:null,measuredAt:null,top:[]}]}}};
- await evaluate('render()');await waitFor("document.querySelector('#view').textContent.includes('지난 7일 늘지 않음') && document.querySelector('#view').textContent.includes('측정 전') && document.querySelector('#view').textContent.includes('측정 시각이 달라 합이 맞지 않습니다')");
+ await evaluate('render()');await waitFor("document.querySelector('#view').textContent.includes('지난 7일 늘지 않음') && document.querySelector('#view').textContent.includes('무엇이 쓰고 있나') && document.querySelector('#view').textContent.includes('측정 전') && document.querySelector('#view').textContent.includes('측정 시각이 달라 합이 맞지 않습니다')");
  await call('Fetch.disable');override=null;
  const exampleRank={...usage,range:'1h',sort:'cpu',items:[{...usage.items[0],bucketId:1,label:'실장님',projectName:'서울 프로젝트',cpuPctAvg:40,rssBytesAvg:100,rssBytesMax:100},{...usage.items[0],bucketId:2,label:'시스템',cpuPctAvg:10,rssBytesAvg:100,rssBytesMax:100}]};
  override={status:200,body:exampleRank};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/usage?*'}]});
@@ -265,9 +277,13 @@ try {
  await call('Fetch.disable');override=null;
  const collectorExample={...collectorApi,jobs:collectorApi.jobs.map(x=>x.job==='catalog'?{...x,lastOkAt:new Date(latest-3600000).toISOString(),lastErrorAt:new Date().toISOString(),lastErrorCode:'orca_cli_failed'}:x)};
  override={status:200,body:collectorExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/collector'}]});
- await evaluate("navigate('/collector')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('Orca 목록 읽기 실패') && e.textContent.includes('마지막 성공') && e.textContent.includes('60분 전'))");
+ await evaluate("navigate('/collector')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('Orca 목록 읽기 실패') && e.textContent.includes('마지막 성공') && e.textContent.includes('60분 전') && e.textContent.includes('오류 ') && e.textContent.includes('0분 전'))");
  await call('Fetch.disable');override=null;
  const bucketFixture=await (await fetch(url+'/api/usage/'+usage.items[0].bucketId+'?range=1h')).json(),bucketUrl='/resources/'+usage.items[0].bucketId,bucketPattern='*/api/usage/'+usage.items[0].bucketId+'?*';
+ const normalBucket={...bucketFixture,bucket:{...bucketFixture.bucket,label:'시험 자원',projectName:'시험 프로젝트'},series:bucketFixture.series.map(x=>({...x,t:[new Date(Date.now()-60000).toISOString(),new Date().toISOString()],v:[10,20]}))};
+ override={status:200,body:normalBucket};await call('Fetch.enable',{patterns:[{urlPattern:bucketPattern}]});await evaluate(`navigate(${JSON.stringify(bucketUrl)})`);
+ await waitFor("document.querySelector('#view h1')?.textContent.includes('시험 자원') && document.querySelector('#view').textContent.includes('시험 프로젝트') && document.querySelectorAll('#view .chart svg').length===2");
+ await call('Fetch.disable');override=null;
  override={status:200,body:{...bucketFixture,bucket:{...bucketFixture.bucket,removedAt:new Date().toISOString(),workspaceId:null}}};await call('Fetch.enable',{patterns:[{urlPattern:bucketPattern}]});
  await evaluate(`navigate(${JSON.stringify(bucketUrl)})`);await waitFor("document.querySelector('#view h1')?.textContent.includes('사라짐')");
  if(await evaluate("Array.from(document.querySelectorAll('#view a')).some(a=>a.getAttribute('href')?.startsWith('/browse/'))"))throw Error('removed bucket still links to browsing');
@@ -279,6 +295,7 @@ try {
  override={byUrl:{'/api/alerts':{status:200,body:{open:[openExample],closed:history,total:4}},'/api/services/failed':{status:200,body:{checkedAt:new Date().toISOString(),items:[{scope:'system',unit:'example-failed.service',failedSince:new Date().toISOString()}]}}}};
  await call('Fetch.enable',{patterns:[{urlPattern:'*/api/alerts?*'},{urlPattern:'*/api/services/failed'}]});await evaluate("navigate('/alerts')");
  await waitFor("document.querySelector('#view').textContent.includes('열린 경고 1개') && document.querySelector('#view').textContent.includes('열린 CPU 경고') && document.querySelector('#view').textContent.includes('87.0 / 기준 85.0') && document.querySelector('#view').textContent.includes('실패한 서비스 1개 · 경고는 열지 않음') && document.querySelector('#view').textContent.includes('기록 3') && document.querySelector('#view').textContent.includes('최고 90.0')");
+ if(!await evaluate("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('열린 CPU 경고') && e.textContent.includes('주의') && e.textContent.includes('0분 전') && e.textContent.includes('현재 87.0 / 기준 85.0')) && Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('기록 3') && e.textContent.includes('→') && e.textContent.includes('최고 90.0 / 기준 85.0'))"))throw Error('alert times or levels missing');
  override={byUrl:{'/api/alerts':{status:200,body:{open:[],closed:[],total:0}},'/api/services/failed':{status:200,body:{checkedAt:new Date().toISOString(),items:[]}}}};await evaluate('render()');
  await waitFor("document.querySelector('#view').textContent.includes('지금 열린 경고 없음') && document.querySelector('#view').textContent.includes('지난 90일 경고 없음') && document.querySelector('#view').textContent.includes('실패한 서비스 없음')");
  await call('Fetch.disable');override=null;
@@ -317,6 +334,14 @@ try {
  override={status:200,body:{...projects,catalogAsOf:new Date(Date.now()-11*60000).toISOString(),unattributed:{...projects.unattributed,items:unassigned}}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
  await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('item202-history') && document.querySelector('#view').textContent.includes('chat-scratch') && document.querySelector('#view').textContent.includes('11분 전 기준')");
  if(await evaluate("Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent.includes('chat-scratch'))"))throw Error('unassigned history became browsable');
+ await call('Fetch.disable');override=null;
+ const exampleProjects={...projects,items:[{...project,name:'큰 프로젝트',footprintBytes:2000,botNames:['담당 봇']},{...project,repoId:'second',name:'작은 프로젝트',footprintBytes:1000,botNames:[]}]};
+ override={byUrl:{'/api/projects':{status:200,body:exampleProjects},'/api/bots':{status:200,body:{...bots,items:[{...browseBot,name:'연결된 봇',linkedProject:{repoId:project.repoId,name:'큰 프로젝트'}},{...browseBot,botId:'unlinked',name:'연결 없는 봇',linkedProject:null},{...browseBot,botId:'no-home',name:'홈 없는 봇',homeWorkspaceId:null}]}}}};
+ await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'},{urlPattern:'*/api/bots'}]});await evaluate("navigate('/projects')");await waitFor("document.querySelectorAll('#view .project-row').length===2 && document.querySelector('#view .project-row').textContent.includes('큰 프로젝트') && document.querySelector('#view .project-row').textContent.includes('담당 봇')");
+ const orderedProjects=await evaluate("Array.from(document.querySelectorAll('#view .project-row')).map(e=>e.querySelector('.project-name').textContent)");if(orderedProjects.join(',')!=='큰 프로젝트,작은 프로젝트')throw Error('project list order changed');
+ await evaluate("navigate('/projects?view=bots')");await waitFor("document.querySelector('#view').textContent.includes('연결된 봇') && document.querySelector('#view').textContent.includes('연결 없는 봇') && document.querySelector('#view').textContent.includes('연결 안 됨')");
+ if(!await evaluate("Array.from(document.querySelectorAll('#view .row')).some(r=>r.textContent.includes('홈 없는 봇') && r.tagName==='DIV' && r.textContent.includes('홈 경로 없음'))"))throw Error('bot without home exposes a broken link');
+ if(!await evaluate("Array.from(document.querySelectorAll('#view .row')).some(r=>r.textContent.includes('연결 없는 봇') && r.querySelector('.meta') && getComputedStyle(r.querySelector('.meta')).color!==getComputedStyle(r).color)"))throw Error('unlinked bot is not muted');
  await call('Fetch.disable');override=null;
  override={status:200,body:{...projects,items:[{...project,botNames:['담당 봇']}]}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
  await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view a.row')?.textContent.includes('봇 담당 봇')");
