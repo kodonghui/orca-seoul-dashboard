@@ -37,3 +37,10 @@ class UsageTests(unittest.TestCase):
             ranking=usage_api.ranking(db,'1h','cpu',120)
             item=next(x for x in ranking['items'] if x['bucketId']==1)
             self.assertEqual(item['cpuPctAvg'],20);self.assertEqual(item['rssBytesAvg'],500);db.close()
+
+    def test_bot_cwd_and_orca_parent_are_separate_from_child_workspace(self):
+        processes={1:p(1,0,'/','orca-provider-e'),2:p(2,1,'/home/orca/orca/workspaces/orca-seoul-dashboard/ddd'),3:p(3,1,'/home/orca/.orca/bots/bot-3','claude')}
+        paths=[('/home/orca/orca/workspaces/orca-seoul-dashboard/ddd',2),('/home/orca/.orca/bots/bot-3',3)]
+        self.assertEqual(owner(1,processes,paths,99),'orca_common')
+        self.assertEqual(owner(2,processes,paths,99),2)
+        self.assertEqual(owner(3,processes,paths,99),3)

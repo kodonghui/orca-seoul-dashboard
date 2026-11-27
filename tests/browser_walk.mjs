@@ -182,6 +182,15 @@ try {
   await waitFor(`(${condition}) && !document.querySelector('#view').textContent.includes('데이터를 준비하는 중입니다')`,300);
  }
  console.log('PASS: nine additional preparing states automatically recover');
+ const nowForGap=Date.now(),gapTimes=Array.from({length:9},(_,i)=>new Date(nowForGap-(8-i)*60000).toISOString());
+ const gapSeries={...resourceApi,range:'1h',series:[{...resourceApi.series[0],t:gapTimes,v:[20,30,null,null,null,null,null,40,50]}]};
+ override={status:200,body:gapSeries};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics?*'}]});
+ await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelectorAll('#view .chart svg polyline').length===2");
+ await call('Fetch.disable');override=null;
+ const forecastExample={...diskApi,forecast:{...diskApi.forecast,status:'ok',eta90At:new Date(Date.now()+62*86400000).toISOString(),growthBytesPerDay:1000000000,level:'ok'}};
+ override={status:200,body:forecastExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});
+ await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view').textContent.includes('약 62일 뒤')");
+ await call('Fetch.disable');override=null;
  const exampleRank={...usage,range:'1h',sort:'cpu',items:[{...usage.items[0],bucketId:1,label:'실장님',cpuPctAvg:40,rssBytesAvg:100,rssBytesMax:100},{...usage.items[0],bucketId:2,label:'시스템',cpuPctAvg:10,rssBytesAvg:100,rssBytesMax:100}]};
  override={status:200,body:exampleRank};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/usage?*'}]});
  await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelector('#view a.row')?.textContent.includes('실장님') && document.querySelector('#view a.row').textContent.includes('40.0%')");

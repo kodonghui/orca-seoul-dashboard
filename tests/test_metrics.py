@@ -104,3 +104,12 @@ class MetricsTests(unittest.TestCase):
                 db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(now,ident,cpu,100,1))
             db.commit();items=usage_api.ranking(db,'1h','cpu',now)['items']
             self.assertEqual((items[0]['label'],items[0]['cpuPctAvg']),('실장님',40));db.close()
+
+    def test_five_missing_minutes_are_absent_and_remain_graph_gaps(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute('INSERT INTO host_sample(ts,cpu_busy_pct) VALUES (3600,20)')
+            db.execute('INSERT INTO host_sample(ts,cpu_busy_pct) VALUES (3960,30)');db.commit()
+            self.assertEqual(db.execute('SELECT count(*) FROM host_sample WHERE ts>3600 AND ts<3960').fetchone()[0],0)
+            result=metrics.series(db,'1h','cpu',3960)
+            self.assertEqual(result['series'][0]['v'][-7:],[20,None,None,None,None,None,30]);db.close()
