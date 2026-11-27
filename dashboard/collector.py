@@ -3,7 +3,7 @@ import argparse
 import time
 from pathlib import Path
 
-from . import host, storage, usage, retention, jobs, forecast
+from . import host, storage, usage, retention, jobs, forecast, catalog
 
 
 class Collector:
@@ -38,6 +38,7 @@ def main():
             slot = int(now // 60) * 60
             jobs.run_job(db, 'host', lambda: collector.collect(slot), 'proc_read_failed')
             if slot % 300 == 0:
+                jobs.run_job(db, 'catalog', lambda: catalog.refresh(db, slot), 'orca_cli_failed')
                 jobs.run_job(db, 'units', lambda: jobs.failed_units(db), 'systemctl_failed')
                 jobs.run_job(db, 'cleanup', lambda: jobs.cleanup(db), 'file_unreadable')
             if slot % 3600 == 300:

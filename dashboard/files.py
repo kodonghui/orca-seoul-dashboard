@@ -1,0 +1,97 @@
+"""Confined read-only access to workspace files."""
+import fnmatch
+import os
+import stat
+from pathlib import Path, PurePosixPath
+
+MAX_BYTES = 1048576
+PATTERNS = (Path(__file__).resolve().parent.parent/'config/exclude.txt').read_text().splitlines()
+
+
+class InvalidPath(ValueError):
+    pass
+
+
+class Unavailable(Exception):
+    pass
+
+
+def excluded(path):
+    for part in PurePosixPath(path).parts:
+        for pattern in PATTERNS:
+            pattern = pattern.removeprefix('**/').removesuffix('/**')
+            if pattern and fnmatch.fnmatchcase(part, pattern):
+                return True
+    return False
+
+
+def safe_open(root, relative, directory=False):
+    if not isinstance(relative,str) or '\0' in relative or len(relative.encode('utf-8')) > 4096 or relative.startswith('/') or '..' in PurePosixPath(relative).parts:
+        raise InvalidPath()
+    if excluded(relative):
+        raise Unavailable()
+    try:
+        root = os.path.realpath(root, strict=True)
+        private_roots = [os.path.realpath(Path.home()/'.claude/projects'), os.path.realpath(Path.home()/'.codex/sessions')]
+        if any(os.path.commonpath((root, private)) == private for private in private_roots):
+            raise Unavailable()
+        real = os.path.realpath(os.path.join(root,relative), strict=True)
+        if os.path.commonpath((root,real)) != root or excluded(os.path.relpath(real,root)):
+            raise Unavailable()
+        # Open each resolved component with NOFOLLOW to avoid a symlink swap after realpath.
+        parts = Path(os.path.relpath(real,root)).parts
+        fd = os.open(root, os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC|os.O_NOFOLLOW)
+        try:
+            for index, part in enumerate(parts):
+                if part == '.':
+                    continue
+                flags = os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW|os.O_NONBLOCK
+                if index < len(parts)-1 or directory:
+                    flags |= os.O_DIRECTORY
+                child = os.open(part, flags, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            info = os.fstat(fd)
+            if directory and not stat.S_ISDIR(info.st_mode):
+                raise Unavailable()
+            if not directory and not stat.S_ISREG(info.st_mode):
+                raise Unavailable()
+            return fd, info
+        except BaseException:
+            os.close(fd)
+            raise
+    except (OSError, ValueError):
+        raise Unavailable() from None
+
+
+def image_type(name, data):
+    ext = Path(name).suffix.lower()
+    if ext == '.png' and data.startswith(b'\x89PNG\r\n\x1a\n'): return 'image/png'
+    if ext in ('.jpg','.jpeg') and data.startswith(b'\xff\xd8\xff'): return 'image/jpeg'
+    if ext == '.gif' and data.startswith((b'GIF87a',b'GIF89a')): return 'image/gif'
+    if ext == '.webp' and len(data)>=12 and data[:4]==b'RIFF' and data[8:12]==b'WEBP': return 'image/webp'
+    if ext == '.svg' and b'<svg' in data[:1024].lower(): return 'image/svg+xml'
+    return None
+
+
+def read_preview(root, relative):
+    fd, info = safe_open(root, relative)
+    try:
+        if info.st_size > MAX_BYTES:
+            return info, 'none', None, 'too_large'
+        with os.fdopen(fd, 'rb', closefd=False) as stream:
+            data = stream.read(MAX_BYTES+1)
+        if len(data)>MAX_BYTES:
+            return info, 'none', None, 'too_large'
+        kind = image_type(relative, data)
+        if kind:
+            return info, 'image', data, kind
+        try:
+            text = data.decode('utf-8')
+            if '\0' in text:
+                raise ValueError()
+        except (UnicodeDecodeError, ValueError):
+            return info, 'none', None, 'binary'
+        return info, 'text', text, None
+    finally:
+        os.close(fd)

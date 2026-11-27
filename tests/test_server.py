@@ -1,0 +1,28 @@
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from dashboard import server, storage
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(); self.db=Path(self.temp.name)/'db'
+        storage.initialize(self.db).close()
+        self.srv=server.make_server(self.db,'127.0.0.1',0,['localhost:9999'])
+        self.thread=threading.Thread(target=self.srv.serve_forever,daemon=True); self.thread.start()
+    def tearDown(self):
+        self.srv.shutdown(); self.srv.server_close(); self.thread.join(); self.temp.cleanup()
+    def req(self,method,path,host='localhost:9999'):
+        conn=http.client.HTTPConnection('127.0.0.1',self.srv.server_port,timeout=3)
+        conn.request(method,path,headers={'Host':host}); response=conn.getresponse(); data=response.read(); conn.close(); return response,data
+    def test_host_method_empty_and_head(self):
+        response,body=self.req('GET','/api/summary','attacker.invalid'); self.assertEqual(response.status,421)
+        self.assertEqual(json.loads(body)['code'],'misdirected_host')
+        response,body=self.req('POST','/api/summary'); self.assertEqual(response.status,405); self.assertEqual(response.getheader('Allow'),'GET, HEAD')
+        response,body=self.req('GET','/api/summary'); self.assertEqual(response.status,200); self.assertEqual(json.loads(body)['unknownReason'],'no_samples')
+        response,body=self.req('HEAD','/api/summary'); self.assertEqual(response.status,200); self.assertEqual(body,b'')
+    def test_absent_db(self):
+        self.db.unlink(); response,body=self.req('GET','/api/summary'); self.assertEqual(response.status,503)
+        self.assertEqual(json.loads(body)['code'],'data_not_ready')
