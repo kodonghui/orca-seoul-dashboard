@@ -1,0 +1,67 @@
+// Run with CHROME_BIN and browser library/font environment set. Uses Node's built-in WebSocket.
+import {spawn,spawnSync} from 'node:child_process';
+import {mkdtempSync,rmSync,writeFileSync,mkdirSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import net from 'node:net';
+import {setTimeout as delay} from 'node:timers/promises';
+
+const chrome=process.env.CHROME_BIN;
+if(!chrome) throw Error('Set CHROME_BIN to an existing Chromium executable');
+const dir=mkdtempSync(join(tmpdir(),'seoul-qa-'));
+const db=join(dir,'dashboard.db');
+function freePort(){return new Promise((resolve,reject)=>{const s=net.createServer();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));})})}
+const port=await freePort(),debug=await freePort();
+const seed=`import sys,time\nfrom dashboard import storage,catalog,settings\ndb=storage.initialize(sys.argv[1]); catalog.refresh(db,int(time.time()),mapping=settings.load()['bot_projects']); db.close()`;
+const seeded=spawnSync('python3',['-c',seed,db],{encoding:'utf8'});if(seeded.status!==0)throw Error('fixture catalog seed failed');
+const app=spawn('python3',['-m','dashboard','--bind','127.0.0.1','--port',String(port),'--host',`127.0.0.1:${port}`,'--db',db],{stdio:'ignore'});
+let browser;
+try {
+ const url=`http://127.0.0.1:${port}`;
+ for(let i=0;i<100;i++){try{const r=await fetch(url+'/api/summary');if(r.ok)break}catch{}await delay(100);if(i===99)throw Error('server did not start')}
+ browser=spawn(chrome,['--headless','--no-sandbox','--disable-gpu','--hide-scrollbars',`--user-data-dir=${dir}/browser`,`--remote-debugging-port=${debug}`,url],{stdio:'ignore'});
+ let page;
+ for(let i=0;i<100;i++){try{const list=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();page=list.find(x=>x.type==='page');if(page)break}catch{}await delay(100);if(i===99)throw Error('browser did not start')}
+ const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+ let next=0;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}});
+ const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
+ const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
+ await call('Runtime.enable');
+ async function waitFor(expression){for(let i=0;i<120;i++){if(await evaluate(expression))return;await delay(100)}throw Error('page state timed out: '+expression)}
+ async function clickHref(href){const h=JSON.stringify(href);await waitFor(`Array.from(document.querySelectorAll('a')).some(a=>a.getAttribute('href')===${h} && a.getClientRects().length)`);await evaluate(`Array.from(document.querySelectorAll('a')).find(a=>a.getAttribute('href')===${h} && a.getClientRects().length).click()`);await waitFor(`location.hash===${h}`);await waitFor("!document.querySelector('#view .msg') && !document.querySelector('#view .panel')?.textContent.includes('불러오는 중입니다')");}
+ await call('Emulation.setDeviceMetricsOverride',{width:393,height:852,deviceScaleFactor:1,mobile:true});
+ await waitFor("document.querySelector('#view .verdict') !== null");
+ async function pageCheck(){if(process.env.PAGE_CHECK){const report=await evaluate(readFileSync(process.env.PAGE_CHECK,'utf8'));console.log('page-check',report.viewport.width,JSON.stringify(report.counts));if(report.counts.warn)console.log('warnings',JSON.stringify(report.issues.filter(x=>x.level==='warn').slice(0,6)));if(!report.pass)throw Error(JSON.stringify(report.issues.filter(x=>x.level==='error').slice(0,6)));}}
+ async function screenshot(name){if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});const result=await call('Page.captureScreenshot',{format:'png'});writeFileSync(join(process.env.QA_SCREENSHOT_DIR,name),Buffer.from(result.data,'base64'));}}
+ await pageCheck();await screenshot('status-393.png');
+ const summary=await (await fetch(url+'/api/summary')).json();if(!summary.asOf)throw Error('no real host sample');
+ const projects=await (await fetch(url+'/api/projects')).json();const project=projects.items.find(x=>x.name==='orca-seoul-dashboard');if(!project)throw Error('dashboard project missing');
+ const detail=await (await fetch(url+'/api/projects/'+encodeURIComponent(project.repoId))).json();
+ const work=detail.paths.find(x=>x.path.endsWith('/orca-seoul-dashboard/build')&&x.workspaceId);if(!work)throw Error('test workspace missing');
+ await clickHref('#resources/cpu');await waitFor("document.querySelector('#view h1')?.textContent==='자원'");
+ const usage=await (await fetch(url+'/api/usage?range=1h')).json();if(!usage.items.length)throw Error('usage sample missing');
+ const bucketHref='#bucket/'+usage.items[0].bucketId;await clickHref(bucketHref);await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`);
+ await clickHref('#disk');await waitFor("document.querySelector('#view h1')?.textContent==='디스크'");
+ await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");
+ await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
+ await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`);
+ await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
+ await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");
+ await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");await clickHref('#collector');await waitFor("document.querySelector('#view h1')?.textContent==='수집기 상태'");
+ await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
+ await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");
+ await pageCheck();await screenshot('status-1366.png');
+ if(process.env.PAGE_CHECK){
+   const checks=[['status',"document.querySelector('#view .verdict')!==null"],['resources',"document.querySelector('#view h1')?.textContent==='자원'"],['bucket/'+usage.items[0].bucketId,`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`],['disk',"document.querySelector('#view h1')?.textContent==='디스크'"],['projects',"document.querySelector('#view h1')?.textContent==='프로젝트와 봇'"],['project/'+encodeURIComponent(project.repoId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`],['browse/'+encodeURIComponent(work.workspaceId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`],['preview/'+encodeURIComponent(work.workspaceId)+'/README.md',"document.querySelector('#view h1')?.textContent==='README.md'"],['alerts',"document.querySelector('#view h1')?.textContent==='경고'"],['collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'"]];
+   for(const width of [393,1366]){
+     await call('Emulation.setDeviceMetricsOverride',{width,height:width===393?852:900,deviceScaleFactor:1,mobile:width===393});
+     for(const [route,condition] of checks){await evaluate(`location.hash=${JSON.stringify(route)}`);await waitFor(condition);await pageCheck()}
+   }
+ }
+ const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
+ console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
+} finally {
+ if(browser){browser.kill('SIGTERM');await Promise.race([new Promise(r=>browser.once('exit',r)),delay(5000)]);if(browser.exitCode===null)browser.kill('SIGKILL')}
+ app.kill('SIGTERM');await Promise.race([new Promise(r=>app.once('exit',r)),delay(12000)]);if(app.exitCode===null)app.kill('SIGKILL');
+ rmSync(dir,{recursive:true,force:true});
+}

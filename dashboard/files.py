@@ -25,6 +25,14 @@ def excluded(path):
     return False
 
 
+def allowed_root(root, roots):
+    try:
+        actual=os.path.realpath(root,strict=True)
+        return any(os.path.commonpath((actual,os.path.realpath(base))) == os.path.realpath(base) for base in roots)
+    except (OSError,ValueError):
+        return False
+
+
 def safe_open(root, relative, directory=False):
     if not isinstance(relative,str) or '\0' in relative or len(relative.encode('utf-8')) > 4096 or relative.startswith('/') or '..' in PurePosixPath(relative).parts:
         raise InvalidPath()

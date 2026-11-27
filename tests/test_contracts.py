@@ -20,7 +20,7 @@ class ContractTests(unittest.TestCase):
         db.execute("INSERT INTO usage_bucket(bucket_id,kind,workspace_id,label) VALUES (1,'workspace','w','Workspace')")
         db.execute('INSERT INTO host_sample(ts,cpu_busy_pct,mem_total_bytes,mem_available_bytes,disk_total_bytes,disk_used_bytes,disk_avail_bytes) VALUES (?,?,?,?,?,?,?)',(now,10,100,50,100,20,80))
         db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(now,1,10,20,1));db.commit();db.close()
-        self.srv=server.make_server(self.db,'127.0.0.1',0,['localhost:9999']);self.thread=threading.Thread(target=self.srv.serve_forever,daemon=True);self.thread.start()
+        self.srv=server.make_server(self.db,'127.0.0.1',0,['localhost:9999'],roots=[work]);self.thread=threading.Thread(target=self.srv.serve_forever,daemon=True);self.thread.start()
     def tearDown(self):
         self.srv.shutdown(); self.srv.server_close();self.thread.join();self.tmp.cleanup()
     def request(self,path,method='GET',host='localhost:9999'):

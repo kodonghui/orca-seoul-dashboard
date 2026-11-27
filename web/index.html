@@ -205,6 +205,7 @@ h1.title{font-size:20px;font-weight:600;margin:0;text-wrap:balance}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-subtle-01);text-decoration:none;color:inherit;min-height:56px}
 .row:last-child{border-bottom:0}
 a.row:hover{background:var(--layer-hover-01)}
+.row span > a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 .row .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .meta{grid-column:1/-1;font-size:13px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 10px}
 .row .right{text-align:right;font-weight:600}
@@ -247,7 +248,7 @@ td.r,th.r{text-align:right}
 .code ol{margin:0;padding:12px 12px 12px 3.2em}
 .code li{white-space:pre;color:var(--text-primary)}
 .code li::marker{color:var(--text-helper)}
-.code.wrap li{white-space:pre-wrap;word-break:break-all}
+.code.wrap li{white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word}
 
 /* 상태 */
 .skel{background:var(--layer-accent-01);border-radius:var(--r-box)}

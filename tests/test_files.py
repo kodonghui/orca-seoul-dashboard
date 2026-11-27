@@ -22,3 +22,11 @@ class FilesTests(unittest.TestCase):
             self.assertEqual(files.read_preview(root,'binary')[3],'binary')
             (root/'fake.png').write_bytes(b'not an image')
             self.assertEqual(files.read_preview(root,'fake.png')[1],'text')
+
+    def test_root_allowlist_rejects_external_and_symlink_escape(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';base.mkdir();outside=Path(d)/'other';outside.mkdir()
+            (base/'escape').symlink_to(outside,target_is_directory=True)
+            self.assertTrue(files.allowed_root(base,[base]))
+            self.assertFalse(files.allowed_root(outside,[base]))
+            self.assertFalse(files.allowed_root(base/'escape',[base]))

@@ -28,7 +28,7 @@ def summary(db, now):
     alerts=db.execute('SELECT * FROM alert WHERE resolved_at IS NULL ORDER BY opened_at DESC').fetchall()
     def val(key): return row[key] if row else None
     def level(prefix):
-        matched=[a['level'] for a in alerts if a['rule_id'].startswith(prefix)]
+        matched=[a['level'] for a in alerts if a['rule_id'].startswith(prefix) or (prefix=='mem' and a['rule_id'] in ('oom_kill','psi_memory'))]
         return 'critical' if 'critical' in matched else 'warning' if matched else 'ok'
     at=iso(val('ts'))
     stale=max(0,int((now-row['ts'])//60)) if row else 0
@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
                 root_id=unquote(parsed.path[len('/api/browse/'):])
                 if not re.fullmatch(r'[A-Za-z0-9:._-]{1,200}',root_id): self.problem(400,'invalid_param','rootId'); return
                 row=db.execute('SELECT path,display_name FROM workspace WHERE workspace_id=? AND removed_at IS NULL',(root_id,)).fetchone()
-                if row is None: raise files.Unavailable()
+                if row is None or not files.allowed_root(row['path'],self.server.allowed_roots): raise files.Unavailable()
                 if len(query.get('path',[''])) != 1: raise files.InvalidPath()
                 path=query.get('path',[''])[0]
                 fd,unused=files.safe_open(row['path'],path,directory=True)
@@ -190,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
                 root_id=unquote(parsed.path[len(prefix):])
                 if not re.fullmatch(r'[A-Za-z0-9:._-]{1,200}',root_id): self.problem(400,'invalid_param','rootId'); return
                 row=db.execute('SELECT path FROM workspace WHERE workspace_id=? AND removed_at IS NULL',(root_id,)).fetchone()
-                if row is None: raise files.Unavailable()
+                if row is None or not files.allowed_root(row['path'],self.server.allowed_roots): raise files.Unavailable()
                 if len(query.get('path',[])) != 1 or not query['path'][0]: raise files.InvalidPath()
                 path=query['path'][0]
                 info,kind,data,extra=files.read_preview(row['path'],path,self.server.preview_max)
@@ -204,11 +204,12 @@ class Handler(BaseHTTPRequestHandler):
             db.close()
 
 
-def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS, preview_max=files.MAX_BYTES):
+def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS, preview_max=files.MAX_BYTES, roots=None):
     server=ThreadingHTTPServer((bind,port),Handler)
     server.db_path=Path(db_path)
     server.allowed_hosts=frozenset(hosts)
     server.preview_max=preview_max
+    server.allowed_roots=tuple(roots) if roots is not None else (Path.home()/'.local/share/orca/workspaces',Path.home()/'orca/workspaces',Path.home()/'.orca/bots')
     return server
 
 

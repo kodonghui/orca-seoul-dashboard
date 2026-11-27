@@ -20,7 +20,10 @@ def projects(db):
         ws=db.execute('SELECT * FROM workspace WHERE repo_id=? AND removed_at IS NULL',(repo['repo_id'],)).fetchall()
         sizes=db.execute('SELECT * FROM folder_size WHERE owner_repo_id=?',(repo['repo_id'],)).fetchall()
         # Unknown size is never reported as zero.
-        amount=sum(x['bytes'] for x in sizes) if sizes and all(x['bytes'] is not None for x in sizes) and len(sizes)>=len(ws) else None
+        expected={x['path'] for x in ws}
+        if repo['bare_repo_path']: expected.add(repo['bare_repo_path'])
+        measured_paths={x['path'] for x in sizes if x['bytes'] is not None}
+        amount=sum(x['bytes'] for x in sizes) if sizes and all(x['bytes'] is not None for x in sizes) and expected.issubset(measured_paths) else None
         dates=[x['measured_at'] for x in sizes if x['measured_at'] is not None]
         newest=[x['newest_mtime'] for x in sizes if x['newest_mtime'] is not None]
         names=[x[0] for x in db.execute('SELECT name FROM bot WHERE linked_repo_id=? AND removed_at IS NULL',(repo['repo_id'],))]
