@@ -64,7 +64,7 @@ try {
  await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");await waitFor("document.querySelector('#view')?.textContent.includes('보관된 기록')");
  await clickHref('#projects/bots');await waitFor("location.search==='?view=bots' && document.querySelector('#view h2')?.textContent==='봇'");
  const bots=await (await fetch(url+'/api/bots')).json(),browseBot=bots.items.find(x=>x.homeWorkspaceId);if(!browseBot)throw Error('actual bot home unavailable');
- await waitFor(`Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes(${JSON.stringify(browseBot.name)}) && e.textContent.includes(${JSON.stringify(browseBot.linkedProject?.name||'연결 안 됨')}))`);
+ await waitFor(`Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes(${JSON.stringify(browseBot.name)}) && e.textContent.includes(${JSON.stringify(browseBot.linkedProject?.name||'연결 안 됨')}) && e.textContent.includes(${browseBot.homeBytes===null?JSON.stringify('측정 전'):`bytes(${browseBot.homeBytes})`}))`);
  await clickHref('#browse/'+encodeURIComponent(browseBot.homeWorkspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(browseBot.name)}`);
  await clickHref('#projects');await waitFor("document.querySelector('#view h2')?.textContent==='프로젝트'");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
@@ -182,6 +182,9 @@ try {
   await waitFor(`(${condition}) && !document.querySelector('#view').textContent.includes('데이터를 준비하는 중입니다')`,300);
  }
  console.log('PASS: nine additional preparing states automatically recover');
+ override={status:200,body:{...projects,items:[]}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
+ await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('아직 프로젝트 목록이 없습니다. 5분마다 Orca에서 읽습니다')");
+ await call('Fetch.disable');override=null;
  const overflow=await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth');if(overflow)throw Error('horizontal page overflow');
  console.log('PASS: 10 screen types, real host sample, 393 and 1366 CSS pixels, desktop overflow');ws.close();
 } finally {

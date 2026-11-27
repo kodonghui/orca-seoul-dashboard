@@ -126,3 +126,21 @@ class ContractTests(unittest.TestCase):
         with patch('dashboard.server.summary',side_effect=concurrent_summary):
             response,body=self.request('/api/summary')
         self.assertEqual(response.status,200)
+
+    def test_folder_acceptance_excludes_secret_and_confines_link(self):
+        root=self.db.parent/'workspace';(root/'.env').write_text('not displayed')
+        outside=self.db.parent/'outside';outside.mkdir();(outside/'file.txt').write_text('outside fixture')
+        (root/'external-link').symlink_to(outside,target_is_directory=True)
+        response,body=self.request('/api/browse/w?path=');self.assertEqual(response.status,200)
+        entries={x['name']:x for x in json.loads(body)['entries']}
+        self.assertNotIn('.env',entries);self.assertEqual(entries['external-link']['type'],'link')
+        response,body=self.request('/api/browse/w?path=../../.ssh');self.assertEqual(response.status,400)
+        response,body=self.request('/api/browse/w?path=external-link');self.assertEqual(response.status,404)
+        self.assertEqual(json.loads(body)['code'],'path_unavailable')
+
+    def test_preview_acceptance_rejects_large_and_hidden(self):
+        root=self.db.parent/'workspace';(root/'large.log').write_bytes(b'x'*(2*1024*1024))
+        response,body=self.request('/api/preview/w?path=large.log');self.assertEqual(response.status,200)
+        result=json.loads(body);self.assertEqual((result['kind'],result['reason'],result['bytes']),('none','too_large',2*1024*1024))
+        response,body=self.request('/api/preview/w?path=token.json');self.assertEqual(response.status,404)
+        self.assertEqual(json.loads(body)['code'],'path_unavailable')

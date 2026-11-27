@@ -54,8 +54,8 @@ async function disk(){
 }
 async function projects(){
  const [p,b]=await Promise.all([get('/api/projects'),get('/api/bots')]);const view=currentRoute()[1]||'projects';
- const projectRows=p.items.map(x=>`<a class="row" href="#project/${encodeURIComponent(x.repoId)}"><span>${esc(x.name)}</span><span>${bytes(x.footprintBytes)}</span><span class="meta">작업공간 ${x.workspaceCount}개 · 보관 ${x.archivedCount}개 · 변경 ${tm(x.newestChangeAt)} · 측정 ${tm(x.measuredAt)}</span></a>`).join('')||'목록 없음';
- const botRows=b.items.map(x=>`<a class="row" href="#browse/${encodeURIComponent(x.homeWorkspaceId)}"><span>${esc(x.name)}</span><span>${bytes(x.homeBytes)}</span><span class="meta">${esc(x.linkedProject?.name||'연결 안 됨')} · CPU ${num(x.cpuPctAvg1h,'%')} · 메모리 ${bytes(x.rssBytesAvg1h)}</span></a>`).join('')||'목록 없음';
+ const projectRows=p.items.map(x=>`<a class="row" href="#project/${encodeURIComponent(x.repoId)}"><span>${esc(x.name)}</span><span>${x.footprintBytes==null?'측정 전':bytes(x.footprintBytes)}</span><span class="meta">작업공간 ${x.workspaceCount}개 · 보관 ${x.archivedCount}개 · 변경 ${tm(x.newestChangeAt)} · 측정 ${tm(x.measuredAt)}</span></a>`).join('')||'아직 프로젝트 목록이 없습니다. 5분마다 Orca에서 읽습니다';
+ const botRows=b.items.map(x=>`<a class="row" href="#browse/${encodeURIComponent(x.homeWorkspaceId)}"><span>${esc(x.name)}</span><span>${x.homeBytes==null?'측정 전':bytes(x.homeBytes)}</span><span class="meta">${esc(x.linkedProject?.name||'연결 안 됨')} · CPU ${num(x.cpuPctAvg1h,'%')} · 메모리 ${bytes(x.rssBytesAvg1h)}</span></a>`).join('')||'목록 없음';
  const renderUnknown=x=>`<div class="row"><span>${esc(x.label)}</span><span>${bytes(x.bytes)}</span><span class="meta path">${esc(x.path)}</span></div>`;
  const archived=p.unattributed.items.filter(x=>x.label==='item202-history').map(renderUnknown).join('')||'측정 전';
  const unknown=p.unattributed.items.filter(x=>x.label!=='item202-history').map(renderUnknown).join('')||'측정 전';
