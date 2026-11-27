@@ -37,3 +37,12 @@ class CatalogTests(unittest.TestCase):
             wt=[dict(id='w',repoId='r',hostId='local',path=str(outside),displayName='w',isBare=False)]
             catalog.refresh(db,100,repo,wt,[],{},allowed_roots=[base])
             self.assertEqual(db.execute('SELECT count(*) FROM workspace').fetchone()[0],0);db.close()
+
+    def test_catalog_canonicalizes_a_valid_linked_workspace_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';base.mkdir();work=base/'work';work.mkdir();alias=base/'alias';alias.symlink_to(work,target_is_directory=True)
+            db=storage.initialize(Path(d)/'db')
+            repo=[dict(id='r',path=str(work),displayName='r',kind='git')]
+            wt=[dict(id='w',repoId='r',hostId='local',path=str(alias),displayName='w',isBare=False)]
+            catalog.refresh(db,100,repo,wt,[],{},allowed_roots=[base])
+            self.assertEqual(db.execute('SELECT path FROM workspace').fetchone()[0],str(work));db.close()

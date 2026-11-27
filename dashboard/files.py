@@ -39,7 +39,12 @@ def safe_open(root, relative, directory=False, allowed_roots=None):
     if excluded(relative):
         raise Unavailable()
     try:
-        root = os.path.realpath(root, strict=True)
+        original_root = os.path.abspath(root)
+        root = os.path.realpath(original_root, strict=True)
+        # A catalogue root is canonical when discovered; a later symlink swap
+        # must not silently redirect this root to another workspace.
+        if original_root != root:
+            raise Unavailable()
         if allowed_roots is not None and not allowed_root(root,allowed_roots):
             raise Unavailable()
         private_roots = [os.path.realpath(Path.home()/'.claude/projects'), os.path.realpath(Path.home()/'.codex/sessions')]

@@ -20,13 +20,14 @@ def bot_homes(base=None):
     found={}
     for p in base.glob('*/bot.json'):
         try:
-            fd,info=files.safe_open(p.parent,'bot.json',allowed_roots=[base])
+            canonical=Path(os.path.realpath(p.parent,strict=True))
+            fd,info=files.safe_open(canonical,'bot.json',allowed_roots=[base])
             try:
                 if info.st_size>65536:continue
                 with os.fdopen(fd,'r',encoding='utf-8',closefd=False) as stream:
                     data=json.load(stream)
             finally:os.close(fd)
-            if isinstance(data.get('id'),str): found[data['id']]=(p.parent.name,str(p.parent))
+            if isinstance(data.get('id'),str): found[data['id']]=(p.parent.name,str(canonical))
         except (OSError,ValueError,TypeError,files.Unavailable,files.InvalidPath):
             continue
     return found
@@ -53,11 +54,12 @@ def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None, mapping=
                           ON CONFLICT(repo_id) DO UPDATE SET name=excluded.name,registered_path=excluded.registered_path,last_seen_at=excluded.last_seen_at,removed_at=NULL''',(rid,name,path,now,now))
         for item in worktrees:
             if item.get('hostId') != 'local' or not files.allowed_root(item.get('path',''),allowed_roots): continue
+            path=os.path.realpath(item['path'],strict=True)
             rid=item.get('repoId')
             if not db.execute('SELECT 1 FROM project WHERE repo_id=? AND removed_at IS NULL',(rid,)).fetchone(): continue
             if item.get('isBare'):
-                db.execute('UPDATE project SET bare_repo_path=? WHERE repo_id=?',(item['path'],rid)); continue
-            path=item['path']; wid='wt:'+hashlib.sha256(item['id'].encode('utf-8')).hexdigest(); name=item.get('displayName') or os.path.basename(path)
+                db.execute('UPDATE project SET bare_repo_path=? WHERE repo_id=?',(path,rid)); continue
+            wid='wt:'+hashlib.sha256(item['id'].encode('utf-8')).hexdigest(); name=item.get('displayName') or os.path.basename(path)
             existing=db.execute('SELECT workspace_id FROM workspace WHERE path=?',(path,)).fetchone()
             if existing and existing['workspace_id'] != wid:
                 warning = 'duplicate_path'

@@ -64,3 +64,9 @@ class FilesTests(unittest.TestCase):
                 stop.set();worker.join()
                 if root.is_symlink():root.unlink()
                 if stored.exists() and not root.exists():stored.rename(root)
+
+    def test_root_swap_to_another_approved_workspace_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'allowed';base.mkdir();root=base/'root';root.mkdir();other=base/'other';other.mkdir();(other/'target').write_text('other workspace')
+            root.rmdir();root.symlink_to(other,target_is_directory=True)
+            with self.assertRaises(files.Unavailable): files.read_preview(root,'target',allowed_roots=[base])
