@@ -39,16 +39,23 @@ def main():
         cmd=[sys.executable,'-B','-m','dashboard','--bind','127.0.0.1','--port',str(port),'--host',f'127.0.0.1:{port}','--db',str(Path(temp)/'db')]
         app=subprocess.Popen(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
-            start=time.monotonic();first=None;last=None;rss=[]
+            start=time.monotonic();first=None;last=None;rss=[];last_heartbeat=-60
             while time.monotonic()-start<args.seconds:
                 if app.poll() is not None: raise RuntimeError('test server stopped')
                 point=process_tree(app.pid)
                 if first is None:first=point[0]
-                last=point[0];rss.append(point[1]);time.sleep(min(10,max(0,args.seconds-(time.monotonic()-start))))
+                last=point[0];rss.append(point[1])
+                elapsed_now=time.monotonic()-start
+                if elapsed_now-last_heartbeat>=60:
+                    Path(args.output).write_text(json.dumps({'status':'running','elapsedSeconds':round(elapsed_now,2),'samples':len(rss)})+'\n');last_heartbeat=elapsed_now
+                time.sleep(min(10,max(0,args.seconds-(time.monotonic()-start))))
             elapsed=time.monotonic()-start;final=process_tree(app.pid);last=final[0];rss.append(final[1])
-            report={'elapsedSeconds':round(elapsed,2),'samples':len(rss),'cpuPctAvg':round(max(0,last-first)/os.sysconf('SC_CLK_TCK')/elapsed*100,3),'rssBytesMax':max(rss),'note':'Live server and collector tree; 10-second sampled RSS. Short-lived processes are accounted when reaped by their parent.'}
+            report={'status':'complete','elapsedSeconds':round(elapsed,2),'samples':len(rss),'cpuPctAvg':round(max(0,last-first)/os.sysconf('SC_CLK_TCK')/elapsed*100,3),'rssBytesMax':max(rss),'note':'Live server and collector tree; 10-second sampled RSS. Short-lived processes are accounted when reaped by their parent.'}
             Path(args.output).write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
             print(json.dumps(report))
+        except BaseException as exc:
+            Path(args.output).write_text(json.dumps({'status':'failed','errorType':type(exc).__name__,'serverExit':app.poll()})+'\n')
+            raise
         finally:
             app.send_signal(signal.SIGTERM)
             try:app.wait(timeout=12)

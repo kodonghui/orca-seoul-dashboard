@@ -37,9 +37,11 @@ class MetricsTests(unittest.TestCase):
     def test_network_counter_series_and_10min_gap(self):
         with tempfile.TemporaryDirectory() as d:
             db=storage.initialize(Path(d)/'db')
-            db.execute("INSERT INTO net_sample VALUES (600,'eth0',100,200,10,20)")
-            db.execute("INSERT INTO net_sample VALUES (1800,'eth0',200,300,30,40)");db.commit()
-            result=metrics.series(db,'7d','network',1800)
+            for i in range(10):
+                db.execute("INSERT INTO net_sample VALUES (?,'eth0',100,200,10,20)",(600+i*60,))
+                db.execute("INSERT INTO net_sample VALUES (?,'eth0',200,300,30,40)",(1800+i*60,))
+            db.commit()
+            result=metrics.series(db,'7d','network',2340)
             self.assertEqual(result['series'][0]['v'][-3:],[10,None,30])
             self.assertLessEqual(result['points'],1008);db.close()
 
@@ -55,3 +57,17 @@ class MetricsTests(unittest.TestCase):
             self.assertEqual(result['items'][0]['label'],'시스템');self.assertEqual(result['items'][0]['cpuPctAvg'],20)
             self.assertEqual(result['items'][0]['rssBytesAvg'],200);self.assertEqual(result['items'][0]['rssBytesMax'],300)
             self.assertTrue(result['rssNote']);self.assertIsNone(usage_api.detail(db,99,'1h',120));db.close()
+
+    def test_partial_ten_minute_bucket_remains_gap(self):
+        from dashboard import usage_api
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute("INSERT INTO usage_bucket(bucket_id,kind,label) VALUES(1,'system','시스템')")
+            for m in range(5):
+                db.execute('INSERT INTO host_sample(ts,cpu_busy_pct) VALUES(?,?)',(600+m*60,20))
+                db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(600+m*60,1,10,100,1))
+            db.commit()
+            self.assertIsNone(metrics.series(db,'7d','cpu',1140)['series'][0]['v'][-1])
+            self.assertIsNone(usage_api.detail(db,1,'7d',1140)['series'][0]['v'][-1])
+            db.execute("INSERT INTO host_sample(ts,source,cpu_busy_pct) VALUES(1200,'sysstat',30)");db.commit()
+            self.assertEqual(metrics.series(db,'7d','cpu',1200)['series'][0]['v'][-1],30);db.close()

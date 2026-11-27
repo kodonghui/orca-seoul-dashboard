@@ -30,12 +30,16 @@ def series(db, period, group, now):
         iface=None
         if ':' in column: iface,column=column.split(':')
         where=f'{tscol}>=? AND {tscol}<=?'
-        params=[start,end+step-1]
+        params=[start,min(end+step-1,int(now))]
         if iface: where+=' AND iface=?'; params.append(iface)
         if ishour:
             query=f'SELECT {tscol}, {column}, {maximum.split(":")[-1]} FROM {table} WHERE {where}'
         else:
-            query=f'SELECT ({tscol}/?)*?, AVG({column}) FROM {table} WHERE {where} GROUP BY 1'
+            if step==600:
+                enough = "COUNT(*)>=10" if group=='network' else "COUNT(*)>=10 OR SUM(CASE WHEN source='sysstat' THEN 1 ELSE 0 END)>0"
+                query=f'SELECT ({tscol}/?)*?, CASE WHEN {enough} THEN AVG({column}) ELSE NULL END FROM {table} WHERE {where} GROUP BY 1'
+            else:
+                query=f'SELECT ({tscol}/?)*?, AVG({column}) FROM {table} WHERE {where} GROUP BY 1'
             params=[step,step]+params
         values={r[0]:tuple(r[1:]) for r in db.execute(query,params)}
         any_data = any_data or bool(values)

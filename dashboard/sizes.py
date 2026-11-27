@@ -6,7 +6,7 @@ import stat
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from . import storage
+from . import storage, jobs
 
 
 def open_directory(path):
@@ -95,8 +95,18 @@ def targets(db):
         if item: yield item
 
 
-def run(db):
+def prepare(db):
     planned=list(targets(db))
+    with db:
+        for path,category,repo,bot,workspace in planned:
+            db.execute('''INSERT INTO folder_size(path,category,owner_repo_id,owner_bot_id,workspace_id,status) VALUES (?,?,?,?,?,'pending')
+                          ON CONFLICT(path) DO UPDATE SET category=excluded.category,owner_repo_id=excluded.owner_repo_id,owner_bot_id=excluded.owner_bot_id,workspace_id=excluded.workspace_id''',
+                       (path,category,repo,bot,workspace))
+    return planned
+
+
+def run(db):
+    planned=prepare(db)
     sizes={r['path']: r['bytes'] or 0 for r in db.execute('SELECT path,bytes FROM folder_size')}
     planned.sort(key=lambda item:sizes.get(item[0],0),reverse=True)
     for path,category,repo,bot,workspace in planned:
@@ -120,7 +130,7 @@ def run(db):
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument('--db',required=True); args=parser.parse_args()
     db=storage.initialize(args.db)
-    try: run(db)
+    try: jobs.run_job(db,'sizes',lambda:run(db),'internal')
     finally: db.close()
 
 if __name__=='__main__': main()

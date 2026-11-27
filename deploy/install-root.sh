@@ -30,7 +30,9 @@ install -d -o orca -g orca -m 700 /home/orca/.local/opt/seoul-dashboard /home/or
 for item in dashboard db config web; do cp -a "$source_dir/$item" /home/orca/.local/opt/seoul-dashboard/; done
 chown -R orca:orca /home/orca/.local/opt/seoul-dashboard
 install -o orca -g orca -m 600 "$source_dir/config/dashboard.toml" /home/orca/.config/seoul-dashboard/config.toml
-install -m 644 "$source_dir/deploy/seoul-dashboard.service" /etc/systemd/system/seoul-dashboard.service
+orca_uid=$(id -u orca)
+sed "s/@ORCA_UID@/$orca_uid/g" "$source_dir/deploy/seoul-dashboard.service" > /etc/systemd/system/seoul-dashboard.service
+chmod 644 /etc/systemd/system/seoul-dashboard.service
 install -m 644 "$source_dir/deploy/seoul-dashboard-firewall.service" /etc/systemd/system/seoul-dashboard-firewall.service
 cat > /etc/seoul-dashboard.nft <<NFT
 table inet seoul_dashboard {

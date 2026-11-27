@@ -41,3 +41,25 @@ class RetentionTests(unittest.TestCase):
             old.execute('INSERT INTO host_hourly(hour_ts,sample_count,mem_available_min) VALUES (?,?,?)',(3600,1,10));old.commit();old.close()
             db=initialize(path);row=db.execute('SELECT mem_available_min,mem_available_max FROM host_hourly').fetchone()
             self.assertEqual(tuple(row),(10,None));db.close()
+
+    def test_network_and_bucket_hourly_averages_maxima_and_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=initialize(Path(d)/'db')
+            db.execute("INSERT INTO usage_bucket(bucket_id,kind,label) VALUES(1,'system','system')")
+            for i,v in enumerate((10,20,30)):
+                ts=3600+i*60
+                db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(ts,1,v,v*100,1))
+                db.execute("INSERT INTO net_sample VALUES (?,'eth0',100,200,?,?)",(ts,v,v*2))
+            db.commit();rollup(db,3600)
+            self.assertEqual(tuple(db.execute('SELECT sample_count,cpu_pct_avg,cpu_pct_max,rss_bytes_avg,rss_bytes_max FROM usage_hourly').fetchone()),(3,20,30,2000,3000))
+            self.assertEqual(tuple(db.execute('SELECT sample_count,rx_bps_avg,rx_bps_max,tx_bps_avg,tx_bps_max FROM net_hourly').fetchone()),(3,20,30,40,60));db.close()
+
+    def test_old_hourly_and_alert_pruning_preserves_open_alert(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=initialize(Path(d)/'db');now=100*86400
+            db.execute('INSERT INTO host_hourly(hour_ts,sample_count) VALUES(?,1)',(9*86400,));db.execute('INSERT INTO host_hourly(hour_ts,sample_count) VALUES(?,1)',(11*86400,))
+            db.execute("INSERT INTO alert(rule_id,level,opened_at,resolved_at,threshold,peak_value,last_value) VALUES ('old','warning',1,2,1,2,2)")
+            db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES ('open','warning',1,1,2,2)")
+            db.commit();prune(db,now)
+            self.assertEqual(db.execute('SELECT count(*) FROM host_hourly').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT rule_id FROM alert').fetchone()[0],'open');db.close()

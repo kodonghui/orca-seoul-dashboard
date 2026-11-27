@@ -37,7 +37,9 @@ def detail(db,ident,period,now):
     rss='rss_bytes_avg' if step==3600 else 'rss_bytes'
     start=(int(now)-RANGES[period])//step*step+step; end=int(now)//step*step
     maxima=',MAX(cpu_pct_max),MAX(rss_bytes_max)' if step==3600 else ''
-    data={r[0]:r[1:] for r in db.execute(f'SELECT ({ts}/?)*?,AVG({cpu}),AVG({rss}){maxima} FROM {table} WHERE bucket_id=? AND {ts}>=? AND {ts}<=? GROUP BY 1',(step,step,ident,start,end+step-1))}
+    cpu_expr=f'CASE WHEN COUNT(*)>=10 THEN AVG({cpu}) ELSE NULL END' if step==600 else f'AVG({cpu})'
+    rss_expr=f'CASE WHEN COUNT(*)>=10 THEN AVG({rss}) ELSE NULL END' if step==600 else f'AVG({rss})'
+    data={r[0]:r[1:] for r in db.execute(f'SELECT ({ts}/?)*?,{cpu_expr},{rss_expr}{maxima} FROM {table} WHERE bucket_id=? AND {ts}>=? AND {ts}<=? GROUP BY 1',(step,step,ident,start,min(end+step-1,int(now))))}
     times=list(range(start,end+1,step))[:2160 if period=='90d' else 2016]
     lines=[{'key':key,'label':label,'unit':unit,'t':[iso(t) for t in times],'v':[data[t][index] if t in data else None for t in times]} for index,(key,label,unit) in enumerate([('cpu','CPU','pct'),('rss','메모리(RSS 합)','bytes')])]
     if step==3600:

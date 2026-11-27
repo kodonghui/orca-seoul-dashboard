@@ -34,3 +34,23 @@ class JobsTests(unittest.TestCase):
             path.write_text('\n'.join(json.dumps(x) for x in rows)); jobs.cleanup(db,path)
             self.assertEqual(db.execute('SELECT freed_bytes FROM cleanup_run WHERE applied=1').fetchone()[0],3)
             path.unlink();jobs.cleanup(db,path);self.assertEqual(db.execute('SELECT count(*) FROM cleanup_run').fetchone()[0],0);db.close()
+
+    def test_failed_services_update_and_check_time(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            def execute(args,**kwargs):
+                if 'show' in args:return SimpleNamespace(stdout='Fri 2026-11-27 12:30:00 UTC\n')
+                return SimpleNamespace(stdout='' if '--user' in args else 'bad.service loaded failed failed Sample\n')
+            jobs.run_job(db,'units',lambda:jobs.failed_units(db,execute),'systemctl_failed')
+            row=db.execute('SELECT scope,unit,failed_since FROM failed_unit').fetchone()
+            self.assertEqual(row['scope'],'system');self.assertEqual(row['unit'],'bad.service');self.assertIsNotNone(row['failed_since'])
+            status=db.execute("SELECT last_ok_at,last_error_code FROM collector_job WHERE job='units'").fetchone();self.assertIsNotNone(status[0]);self.assertIsNone(status[1]);db.close()
+
+    def test_cleanup_dry_run_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db');path=Path(d)/'runs'
+            path.write_text(json.dumps({'at':'2026-11-27T12:00:00+00:00','apply':False,'planned_bytes':1100})+'\n')
+            jobs.cleanup(db,path)
+            self.assertIsNone(db.execute('SELECT * FROM cleanup_run WHERE applied=1').fetchone())
+            self.assertEqual(db.execute('SELECT planned_bytes FROM cleanup_run WHERE applied=0').fetchone()[0],1100);db.close()

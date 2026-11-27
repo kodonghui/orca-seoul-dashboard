@@ -40,3 +40,9 @@ class ServerTests(unittest.TestCase):
                 response,body=self.req('GET',path)
                 self.assertEqual(response.status,200)
                 self.assertTrue(response.getheader('Content-Type').startswith('text/html'))
+
+    def test_approved_hosts_and_no_cors(self):
+        self.srv.allowed_hosts=server.HOSTS
+        for host in ('orca-seoul.tail59da22.ts.net:8790','100.106.175.110:8790'):
+            response,body=self.req('GET','/api/summary',host);self.assertEqual(response.status,200);self.assertIsNone(response.getheader('Access-Control-Allow-Origin'))
+        response,body=self.req('GET','/api/summary','attacker.example:8790');self.assertEqual(response.status,421)

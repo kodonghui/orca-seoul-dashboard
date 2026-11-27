@@ -23,7 +23,7 @@ try {
  let page;
  for(let i=0;i<100;i++){try{const list=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();page=list.find(x=>x.type==='page');if(page)break}catch{}await delay(100);if(i===99)throw Error('browser did not start')}
  const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
- let next=0, override=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;if(data&&(!data.match||msg.params.request.url.includes(data.match))){call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}else call('Fetch.continueRequest',{requestId:msg.params.requestId}).catch(()=>{})}});
+ let next=0, override=null,heldRequest=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;if(data?.hold){heldRequest=msg.params.requestId;return}if(data&&(!data.match||msg.params.request.url.includes(data.match))){call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}else call('Fetch.continueRequest',{requestId:msg.params.requestId}).catch(()=>{})}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
@@ -33,22 +33,31 @@ try {
  await waitFor("document.querySelector('#view .verdict') !== null");
  async function pageCheck(){if(process.env.PAGE_CHECK){const report=await evaluate(readFileSync(process.env.PAGE_CHECK,'utf8'));console.log('page-check',report.viewport.width,JSON.stringify(report.counts));if(report.counts.warn)console.log('warnings',JSON.stringify(report.issues.filter(x=>x.level==='warn').slice(0,6)));if(!report.pass)throw Error(JSON.stringify(report.issues.filter(x=>x.level==='error').slice(0,6)));}}
  async function screenshot(name){if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});const result=await call('Page.captureScreenshot',{format:'png'});writeFileSync(join(process.env.QA_SCREENSHOT_DIR,name),Buffer.from(result.data,'base64'));}}
+ let summary;
+ for(let i=0;i<700;i++){summary=await (await fetch(url+'/api/summary')).json();if(summary.asOf&&summary.cards.cpu.busyPct!==null)break;await delay(100)}
+ if(!summary?.asOf||summary.cards.cpu.busyPct===null)throw Error('real CPU delta not available');
+ await evaluate('render(true)');await waitFor("document.querySelector('.cards .card .val')?.textContent!=='값 없음'");
+ const expectedCpu=summary.cards.cpu.busyPct.toFixed(1)+'%';
+ if(await evaluate("document.querySelector('.cards .card .val')?.textContent")!==expectedCpu)throw Error('status card does not match API');
  await pageCheck();await screenshot('status-393.png');
- const summary=await (await fetch(url+'/api/summary')).json();if(!summary.asOf)throw Error('no real host sample');
  const projects=await (await fetch(url+'/api/projects')).json();const project=projects.items.find(x=>x.name==='orca-seoul-dashboard');if(!project)throw Error('dashboard project missing');
  const detail=await (await fetch(url+'/api/projects/'+encodeURIComponent(project.repoId))).json();
  const work=detail.paths.find(x=>x.path.endsWith('/orca-seoul-dashboard/build')&&x.workspaceId);if(!work)throw Error('test workspace missing');
  await clickHref('#resources/cpu');await waitFor("document.querySelector('#view h1')?.textContent==='자원'");
+ const resourceApi=await (await fetch(url+'/api/metrics?range=24h&group=cpu')).json();await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(resourceApi.series[0].label)})`);
  await waitFor("!!document.querySelector('button[data-range=\"7d\"]')");await evaluate("document.querySelector('button[data-range=\"7d\"]').click()");await waitFor("location.search.includes('range=7d') && document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await call('Page.reload');await waitFor("document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await evaluate('history.back()');await waitFor("location.pathname==='/resources' && !location.search.includes('range=7d')");
  const usage=await (await fetch(url+'/api/usage?range=1h')).json();if(!usage.items.length)throw Error('usage sample missing');
  const bucketHref='#bucket/'+usage.items[0].bucketId;await clickHref(bucketHref);await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`);
  await clickHref('#disk');await waitFor("document.querySelector('#view h1')?.textContent==='디스크'");
- await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");
+ const diskApi=await (await fetch(url+'/api/disk')).json();if(diskApi.usage.usedPct!=null){const expected=diskApi.usage.usedPct.toFixed(1)+'%';await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
+ await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");await waitFor("document.querySelector('#view')?.textContent.includes('보관된 기록')");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`);
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
+ const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
  await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");await clickHref('#collector');await waitFor("document.querySelector('#view h1')?.textContent==='수집기 상태'");
+ const collectorApi=await (await fetch(url+'/api/collector')).json();if(collectorApi.jobs.length)await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(collectorApi.jobs[0].job)})`);
  await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");
  await pageCheck();await screenshot('status-1366.png');
@@ -58,17 +67,29 @@ try {
      await call('Emulation.setDeviceMetricsOverride',{width,height:width<=393?852:900,deviceScaleFactor:1,mobile:width<=767});
      for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);await pageCheck()}
    }
+   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+   for(const width of [393,1366]){
+     await call('Emulation.setDeviceMetricsOverride',{width,height:width===393?852:900,deviceScaleFactor:1,mobile:width===393});
+     for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);await pageCheck()}
+   }
+   await call('Emulation.setEmulatedMedia',{features:[]});
  }
  // Client-only fault injection; these do not count as real-server error responses.
- await call('Fetch.enable',{patterns:[{urlPattern:'*/api/summary'}]});
+ override={hold:true};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/summary'}]});
+ await evaluate("location.href='/'");await waitFor("document.querySelectorAll('#view .skel').length>=6");
+ for(let i=0;i<100&&!heldRequest;i++)await delay(100);if(!heldRequest)throw Error('loading request not held');
+ await call('Fetch.fulfillRequest',{requestId:heldRequest,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(summary)).toString('base64')});heldRequest=null;
+ await waitFor("document.querySelector('#view .verdict')!==null");
  async function injected(status,body,expected){override={status,body};await evaluate("location.href='/'");await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
  const problem=(status,title)=>({title,status,code:'internal',traceId:'0123456789abcdef'});
  await injected(503,problem(503,'데이터를 준비하는 중입니다'),'데이터를 준비하는 중입니다');
+ override={status:200,body:summary};await waitFor("document.querySelector('#view .verdict')!==null");
  await injected(421,problem(421,'이 주소로는 열 수 없습니다'),'이 주소로는 열 수 없습니다');
  await injected(500,problem(500,'오류'),'불러오지 못했습니다');
  await waitFor("document.querySelector('#view')?.textContent.includes('0123456789abcdef')");
  await injected(200,{...summary,status:'unknown',unknownReason:'no_samples',asOf:null,staleMinutes:0},'첫 표본을 기다리는 중');
  await injected(200,{...summary,status:'unknown',unknownReason:'collector_stale',staleMinutes:4},'수집기가 4분 동안 기록하지 않음');
+ if(await evaluate("document.querySelector('#view')?.textContent.includes('괜찮음')"))throw Error('stale page incorrectly reports okay');
  await call('Fetch.disable');override={status:500,body:problem(500,'오류'),match:'/api/metrics'};
  await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics*'},{urlPattern:'*/api/services/failed'}]});
  await evaluate("navigate('/resources?group=cpu&range=24h')");await waitFor("document.querySelector('#view')?.textContent.includes('불러오지 못했습니다') && document.querySelector('#view')?.textContent.includes('작업공간별 자원')");

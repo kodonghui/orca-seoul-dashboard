@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import host, storage, usage, retention, jobs, forecast, catalog, alerts, backfill, settings
+from . import host, storage, usage, retention, jobs, forecast, catalog, alerts, backfill, settings, sizes
 
 
 class Collector:
@@ -45,7 +45,12 @@ def main():
     invalid_rules += invalid_pressure + invalid_forecast
     jobs.run_job(db, 'backfill', lambda: backfill.backfill(db), 'proc_read_failed')
     collector = Collector(db)
+    def update_catalog():
+        warning=catalog.refresh(db, slot, mapping=config.get('bot_projects',{}))
+        sizes.prepare(db)
+        return warning
     size_process = None
+    size_started = None
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda signum, frame: stop.set())
     try:
@@ -59,19 +64,21 @@ def main():
                 db.execute("UPDATE collector_job SET last_error_code='rule_invalid',last_error_at=? WHERE job='host'",(slot,)); db.commit()
             if size_process is not None and size_process.poll() is not None:
                 code=size_process.returncode
-                db.execute('UPDATE collector_job SET last_ok_at=CASE WHEN ?=0 THEN ? ELSE last_ok_at END,last_error_code=CASE WHEN ?=0 THEN NULL ELSE ? END,last_error_at=CASE WHEN ?=0 THEN last_error_at ELSE ? END WHERE job=?',
-                           (code,slot,code,'internal',code,slot,'sizes'))
-                db.commit()
+                if code!=0:
+                    db.execute('UPDATE collector_job SET last_error_code=?,last_error_at=?,last_duration_ms=? WHERE job=?',
+                               ('internal',slot,int((time.monotonic()-size_started)*1000),'sizes'))
+                    db.commit()
                 size_process=None
             if slot % 1800 == 0 and size_process is None:
                 try:
+                    size_started=time.monotonic()
                     size_process=subprocess.Popen(['ionice','-c3','nice','-n19',sys.executable,'-B','-m','dashboard.sizes','--db',str(args.db)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                     db.execute("INSERT INTO collector_job(job,last_started_at) VALUES('sizes',?) ON CONFLICT(job) DO UPDATE SET last_started_at=excluded.last_started_at",(slot,))
                     db.commit()
                 except OSError:
                     db.execute("INSERT INTO collector_job(job,last_error_code,last_error_at) VALUES ('sizes','internal',?) ON CONFLICT(job) DO UPDATE SET last_error_code='internal',last_error_at=excluded.last_error_at",(slot,)); db.commit()
             if slot % 300 == 0:
-                jobs.run_job(db, 'catalog', lambda: catalog.refresh(db, slot, mapping=config.get('bot_projects',{})), 'orca_cli_failed')
+                jobs.run_job(db, 'catalog', update_catalog, 'orca_cli_failed')
                 jobs.run_job(db, 'units', lambda: jobs.failed_units(db), 'systemctl_failed')
                 jobs.run_job(db, 'cleanup', lambda: jobs.cleanup(db), 'file_unreadable')
             if slot % 3600 == 300:
