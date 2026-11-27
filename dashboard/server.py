@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
-from . import files, metrics
+from . import files, metrics, usage_api
 
 HOSTS = frozenset(('orca-seoul.tail59da22.ts.net:8790','100.106.175.110:8790'))
 TITLES = {'misdirected_host':'이 주소로는 열 수 없습니다', 'invalid_param':'요청 값이 올바르지 않습니다', 'not_found':'이 항목은 더 이상 없습니다', 'path_unavailable':'열 수 없는 경로입니다', 'not_previewable':'이미지로 보일 수 없는 파일입니다', 'method_not_allowed':'허용하지 않는 요청입니다', 'data_not_ready':'데이터를 준비하는 중입니다', 'internal':'문제가 생겼습니다. 다시 시도해 주세요'}
@@ -113,6 +113,19 @@ class Handler(BaseHTTPRequestHandler):
                     if a['resolved_at'] is None: item['lastValue']=a['last_value']; opened.append(item)
                     elif states[0]=='all': item.update(resolvedAt=iso(a['resolved_at']),peakValue=a['peak_value']); closed.append(item)
                 self.json(200,{'open':opened,'closed':closed[:int(limits[0])],'total':len(opened)+len(closed)}); return
+            if parsed.path == '/api/usage' or parsed.path.startswith('/api/usage/'):
+                period=query.get('range',[])
+                valid_ranges=('1h','24h','7d') if parsed.path=='/api/usage' else tuple(metrics.RANGES)
+                if len(period)!=1 or period[0] not in valid_ranges: self.problem(400,'invalid_param','range'); return
+                if parsed.path=='/api/usage':
+                    sort=query.get('sort',['cpu'])
+                    if len(sort)!=1 or sort[0] not in ('cpu','memory'): self.problem(400,'invalid_param','sort'); return
+                    self.json(200,usage_api.ranking(db,period[0],sort[0],time.time())); return
+                ident=parsed.path.rsplit('/',1)[-1]
+                if not ident.isascii() or not ident.isdigit() or not 1<=int(ident)<=2147483647: self.problem(400,'invalid_param','bucketId'); return
+                value=usage_api.detail(db,int(ident),period[0],time.time())
+                if value is None: self.problem(404,'not_found'); return
+                self.json(200,value); return
             if parsed.path=='/api/metrics':
                 period=query.get('range',[]); group=query.get('group',[])
                 if len(period)!=1 or period[0] not in metrics.RANGES: self.problem(400,'invalid_param','range'); return

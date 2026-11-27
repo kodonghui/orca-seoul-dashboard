@@ -1,0 +1,25 @@
+[Unit]
+Description=Seoul read-only server dashboard
+Requires=seoul-dashboard-firewall.service
+After=network-online.target tailscaled.service seoul-dashboard-firewall.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=orca
+Group=orca
+WorkingDirectory=/home/orca/.local/opt/seoul-dashboard
+ExecStart=/usr/bin/python3 -m dashboard
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/orca/.local/state/seoul-dashboard
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
