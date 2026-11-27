@@ -832,9 +832,9 @@ components:
         key: {type: string, maxLength: 40}
         label: {type: string, maxLength: 60}
         unit: {type: string, enum: [pct, bytes, bytes_per_s, load, count]}
-        t: {type: array, maxItems: 2016, items: {$ref: "#/components/schemas/Time"}}
-        v: {type: array, maxItems: 2016, items: {type: [number, "null"]}}
-        vMax: {type: array, maxItems: 2016, items: {type: [number, "null"]}, description: "90d 집계일 때 1시간 최대"}
+        t: {type: array, maxItems: 2160, items: {$ref: "#/components/schemas/Time"}}
+        v: {type: array, maxItems: 2160, items: {type: [number, "null"]}}
+        vMax: {type: array, maxItems: 2160, items: {type: [number, "null"]}, description: "90d 집계일 때 1시간 최대"}
 
     Series:
       type: object
@@ -845,7 +845,7 @@ components:
         resolution: {type: string, enum: [1m, 10m, 1h]}
         aggregate: {type: string, enum: [raw, avg10m, hourly]}
         historyStart: {$ref: "#/components/schemas/NullableTime"}
-        points: {type: integer, minimum: 0, maximum: 2016}
+        points: {type: integer, minimum: 0, maximum: 2160}
         series: {type: array, items: {$ref: "#/components/schemas/SeriesLine"}}
 
     Bucket:

@@ -17,7 +17,7 @@ def series(db, period, group, now):
     step=3600 if period=='90d' else 600 if period in ('7d','14d') else 60
     start=(int(now)-RANGES[period])//step*step+step
     end=int(now)//step*step
-    count=min(2016,max(0,(end-start)//step+1))
+    count=min(2160 if period=='90d' else 2016,max(0,(end-start)//step+1))
     times=[start+i*step for i in range(count)]
     ishour=step==3600
     table=('net_hourly' if ishour else 'net_sample') if group=='network' else ('host_hourly' if ishour else 'host_sample')

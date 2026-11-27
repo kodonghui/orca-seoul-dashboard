@@ -37,6 +37,6 @@ def detail(db,ident,period,now):
     rss='rss_bytes_avg' if step==3600 else 'rss_bytes'
     start=(int(now)-RANGES[period])//step*step+step; end=int(now)//step*step
     data={r[0]:r[1:] for r in db.execute(f'SELECT ({ts}/?)*?,AVG({cpu}),AVG({rss}) FROM {table} WHERE bucket_id=? AND {ts}>=? AND {ts}<=? GROUP BY 1',(step,step,ident,start,end+step-1))}
-    times=list(range(start,end+1,step))[:2016]
+    times=list(range(start,end+1,step))[:2160 if period=='90d' else 2016]
     lines=[{'key':key,'label':label,'unit':unit,'t':[iso(t) for t in times],'v':[data[t][index] if t in data else None for t in times]} for index,(key,label,unit) in enumerate([('cpu','CPU','pct'),('rss','메모리(RSS 합)','bytes')])]
     return {'bucket':bucket(row),'range':period,'resolution':{60:'1m',600:'10m',3600:'1h'}[step],'series':lines}
