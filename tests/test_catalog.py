@@ -46,3 +46,35 @@ class CatalogTests(unittest.TestCase):
             wt=[dict(id='w',repoId='r',hostId='local',path=str(alias),displayName='w',isBare=False)]
             catalog.refresh(db,100,repo,wt,[],{},allowed_roots=[base])
             self.assertEqual(db.execute('SELECT path FROM workspace').fetchone()[0],str(work));db.close()
+
+    def test_bot_mapping_and_unmapped_bot(self):
+        from unittest.mock import patch
+        from dashboard import catalog_api
+        with tempfile.TemporaryDirectory() as d:
+            home=Path(d);base=home/'.orca/bots';(base/'marong').mkdir(parents=True);(base/'contractor').mkdir()
+            db=storage.initialize(home/'db');repos=[dict(id='r',path='/r',displayName='marong2',kind='git')]
+            bots=[dict(id='b1',name='마롱이'),dict(id='b2',name='외주가')]
+            homes={'b1':('marong',str(base/'marong')),'b2':('contractor',str(base/'contractor'))}
+            with patch('pathlib.Path.home',return_value=home):
+                catalog.refresh(db,100,repos,[],bots,homes,mapping={'마롱이':'marong2'})
+                rows={x['name']:x for x in catalog_api.bots(db,100)['items']}
+            self.assertEqual(rows['마롱이']['linkedProject']['name'],'marong2');self.assertIsNone(rows['외주가']['linkedProject']);db.close()
+
+    def test_project_footprint_includes_matching_claude_session_size(self):
+        from unittest.mock import patch
+        from dashboard import catalog_api,sizes
+        import re
+        with tempfile.TemporaryDirectory() as d:
+            home=Path(d);work=home/'orca/workspaces/siljang/work';work.mkdir(parents=True)
+            session=home/'.claude/projects'/re.sub(r'[^A-Za-z0-9]','-',str(work));session.mkdir(parents=True);(session/'data').write_bytes(b'x'*1024)
+            db=storage.initialize(home/'db');repo=[dict(id='r',path=str(work),displayName='siljang.ai',kind='git')]
+            wt=[dict(id='w',repoId='r',hostId='local',path=str(work),displayName='work',isBare=False)]
+            catalog.refresh(db,100,repo,wt,[],{},allowed_roots=[home])
+            with patch('pathlib.Path.home',return_value=home):
+                targets=list(sizes.targets(db));target=next(x for x in targets if x[0]==str(session))
+                self.assertEqual((target[1],target[2]),('claude_sessions','r'))
+                size=sizes.measure(session)[1]
+                db.execute("INSERT INTO folder_size(path,category,owner_repo_id,bytes,status) VALUES (?,'claude_sessions','r',?,'ok')",(str(session),size))
+                db.execute("INSERT INTO folder_size(path,category,owner_repo_id,workspace_id,bytes,status) VALUES (?,'workspace','r',?,100,'ok')",(str(work),db.execute('SELECT workspace_id FROM workspace').fetchone()[0]));db.commit()
+                detail=catalog_api.project(db,'r')
+            self.assertEqual(detail['footprintBytes'],size+100);self.assertIn('claude_sessions',[x['kind'] for x in detail['paths']]);db.close()

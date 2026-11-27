@@ -54,3 +54,12 @@ class JobsTests(unittest.TestCase):
             jobs.cleanup(db,path)
             self.assertIsNone(db.execute('SELECT * FROM cleanup_run WHERE applied=1').fetchone())
             self.assertEqual(db.execute('SELECT planned_bytes FROM cleanup_run WHERE applied=0').fetchone()[0],1_180_000_000);db.close()
+
+    def test_catalog_failure_retains_last_success_and_safe_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute("INSERT INTO collector_job(job,last_ok_at) VALUES ('catalog',123)");db.commit()
+            def failure(): raise RuntimeError('private exception')
+            jobs.run_job(db,'catalog',failure,'orca_cli_failed')
+            row=db.execute("SELECT last_ok_at,last_error_code FROM collector_job WHERE job='catalog'").fetchone()
+            self.assertEqual(tuple(row),(123,'orca_cli_failed'));db.close()

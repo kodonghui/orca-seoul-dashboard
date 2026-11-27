@@ -182,6 +182,32 @@ try {
   await waitFor(`(${condition}) && !document.querySelector('#view').textContent.includes('데이터를 준비하는 중입니다')`,300);
  }
  console.log('PASS: nine additional preparing states automatically recover');
+ const exampleRank={...usage,range:'1h',sort:'cpu',items:[{...usage.items[0],bucketId:1,label:'실장님',cpuPctAvg:40,rssBytesAvg:100,rssBytesMax:100},{...usage.items[0],bucketId:2,label:'시스템',cpuPctAvg:10,rssBytesAvg:100,rssBytesMax:100}]};
+ override={status:200,body:exampleRank};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/usage?*'}]});
+ await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelector('#view a.row')?.textContent.includes('실장님') && document.querySelector('#view a.row').textContent.includes('40.0%')");
+ await call('Fetch.disable');override=null;
+ const exampleDetail={...detail,footprintBytes:1124,paths:[{kind:'claude_sessions',label:'대화 기록',path:'~/.claude/projects/example',workspaceId:null,archived:false,bytes:1024,newestChangeAt:null,status:'ok',measuredAt:null}]};
+ override={status:200,body:exampleDetail};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects/'+encodeURIComponent(project.repoId)}]});
+ await evaluate(`navigate(${JSON.stringify('/projects/'+encodeURIComponent(project.repoId))})`);
+ await waitFor("document.querySelector('#view').textContent.includes('Claude 세션 기록') && document.querySelector('#view').textContent.includes('크기만 보입니다')");
+ if(await evaluate("Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent.includes('대화 기록'))"))throw Error('session history became browsable');
+ await call('Fetch.disable');override=null;
+
+ const latest=Date.now(),history=[3,2,1].map((n,i)=>({name:'기록 '+n,ruleId:'cpu_busy_pct',level:'warning',openedAt:new Date(latest-(i+1)*60000).toISOString(),resolvedAt:new Date(latest-(i+1)*60000+1000).toISOString(),lastValue:70,threshold:85,peakValue:90}));
+ override={status:200,body:{open:[],closed:history,total:3}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/alerts?*'}]});
+ await evaluate("navigate('/alerts')");await waitFor("document.querySelectorAll('#view .panel')[1]?.querySelectorAll('a.row').length===3");
+ const names=await evaluate("Array.from(document.querySelectorAll('#view .panel')[1].querySelectorAll('a.row')).map(e=>e.firstElementChild.textContent)");
+ if(names.join(',')!=='기록 3,기록 2,기록 1')throw Error('alert history is not shown in API order');
+ await call('Fetch.disable');override=null;
+ const beforeStatus=(await (await fetch(url+'/api/summary')).json()).status;
+ override={status:200,body:{checkedAt:new Date().toISOString(),items:[{scope:'system',unit:'example-failed.service',failedSince:new Date().toISOString()}]}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/services/failed'}]});
+ await evaluate("navigate('/alerts')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('example-failed.service') && e.textContent.includes('실패') && e.textContent.includes('분 전'))");
+ if((await (await fetch(url+'/api/summary')).json()).status!==beforeStatus)throw Error('failed service changed overall status');
+ await call('Fetch.disable');override=null;
+ const collectorExample={...collectorApi,jobs:collectorApi.jobs.map(x=>x.job==='catalog'?{...x,lastOkAt:new Date(latest-3600000).toISOString(),lastErrorAt:new Date().toISOString(),lastErrorCode:'orca_cli_failed'}:x)};
+ override={status:200,body:collectorExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/collector'}]});
+ await evaluate("navigate('/collector')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('Orca 목록 읽기 실패') && e.textContent.includes('마지막 성공') && e.textContent.includes('60분 전'))");
+ await call('Fetch.disable');override=null;
  override={status:200,body:{...projects,items:[]}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
  await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('아직 프로젝트 목록이 없습니다. 5분마다 Orca에서 읽습니다')");
  await call('Fetch.disable');override=null;

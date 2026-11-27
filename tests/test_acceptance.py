@@ -34,3 +34,9 @@ class AcceptanceTests(unittest.TestCase):
         repos=[dict(id='r',path='/r',displayName='repo',kind='git')]
         warning=catalog.refresh(self.db,100,repos,[],[],{},mapping={'missing':'repo'})
         self.assertEqual(warning,'mapping_unknown');self.assertEqual(self.db.execute('SELECT count(*) FROM project').fetchone()[0],1)
+
+    def test_failed_service_does_not_change_summary_status(self):
+        self.db.execute('INSERT INTO host_sample(ts) VALUES(1000)');self.db.commit()
+        before=server.summary(self.db,1000)['status']
+        self.db.execute("INSERT INTO failed_unit(scope,unit,failed_since) VALUES ('system','example-failed.service',900)");self.db.commit()
+        self.assertEqual(server.summary(self.db,1000)['status'],before)

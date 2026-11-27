@@ -91,3 +91,16 @@ class MetricsTests(unittest.TestCase):
             db.commit()
             self.assertIsNone(metrics.series(db,'7d','cpu',1140)['series'][0]['v'][-1])
             self.assertIsNone(metrics.series(db,'7d','network',1140)['series'][0]['v'][-1]);db.close()
+
+    def test_bot_with_highest_cpu_comes_first(self):
+        from dashboard import usage_api
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db');now=3600
+            db.execute("INSERT INTO bot(bot_id,slug,name,home_path,first_seen_at,last_seen_at) VALUES ('b','sil','실장님','/bot',1,1)")
+            db.execute("INSERT INTO workspace(workspace_id,kind,bot_id,path,display_name,first_seen_at,last_seen_at) VALUES ('w','folder','b','/bot','실장님',1,1)")
+            db.execute("INSERT INTO usage_bucket(bucket_id,kind,workspace_id,label) VALUES (1,'workspace','w','실장님')")
+            db.execute("INSERT INTO usage_bucket(bucket_id,kind,label) VALUES (2,'system','시스템')")
+            for ident,cpu in [(1,40),(2,10)]:
+                db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(now,ident,cpu,100,1))
+            db.commit();items=usage_api.ranking(db,'1h','cpu',now)['items']
+            self.assertEqual((items[0]['label'],items[0]['cpuPctAvg']),('실장님',40));db.close()
