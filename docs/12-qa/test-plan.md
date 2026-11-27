@@ -320,12 +320,8 @@
 | TC-305 | FL-007-collector e18 | 흐름 이동을 확인한다: C3 e18@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 디스크 예상 결과가 임시 DB에 저장 |
 | TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | not run | 강제 검사: tests/test_schedule.py의 예약 시각 모의 통과; 실제 예약 시각의 무강제 실행 확인 필요 |
 | TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | not run | 강제 검사: tests/test_host.py의 읽기 실패 주입 통과; 자연 수집 중 실제 실패 확인 필요 |
-
-
 | TC-308 | BUG-001 로컬 화면 상태 파서 | Given 08 화면 정의 10개, Then NEXUS 화면 상태 파서가 각각 상태 패널을 만든다 | agent | gate | pass | 로컬 NEXUS drawer 541adaf: 10개 문서 파싱, tests/test_screen_states.py 형식 회귀 |
 | TC-309 | BUG-001 실제 NEXUS 화면 상태 그림 | Given 수정안이 기본 브랜치에 반영됨, Then NEXUS에서 08 화면 그림 10개가 보인다 | agent | gate | not run | 병합 전 실제 NEXUS는 이전 기본 브랜치만 표시; 승인 후 확인 필요 |
-
-
 | TC-310 | BUG-025 검토된 배포 파일 추출 | Given 수정되지 않은 최종 커밋과 추적하지 않는 파일, Then 추적 파일만 내보내고 변경된 작업 트리는 거절한다 | contract | gate | pass | tests/test_deploy.py: 임시 Git 저장소에서 검토 파일 추출과 거절 확인 |
 | TC-311 | BUG-024·027 root 설치 실패와 복구 | Given 방화벽 시작 실패 또는 설치 도중 오류, Then 대시보드가 시작되지 않고 이번 설치 흔적이 정리되며 기존 데이터는 보존된다 | device | gate | not run | root 설치·방화벽 변경 금지로 실행하지 않음; 승인 후 격리 환경 필요 |
 
