@@ -8,5 +8,5 @@ systemctl disable --now seoul-dashboard-firewall.service 2>/dev/null || true
 if /usr/sbin/nft list table inet seoul_dashboard >/dev/null 2>&1; then
   /usr/sbin/nft delete table inet seoul_dashboard
 fi
-rm -f /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /etc/seoul-dashboard.nft
+rm -f /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /etc/seoul-dashboard.nft /etc/seoul-dashboard-canary
 systemctl daemon-reload

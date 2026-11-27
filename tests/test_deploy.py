@@ -14,6 +14,20 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(service['Service']['ReadWritePaths'],'/home/orca/.local/state/seoul-dashboard')
         self.assertEqual(service['Service']['NoNewPrivileges'],'yes')
 
+    def test_first_device_promotion_has_guarded_transaction_and_restore(self):
+        import subprocess
+        paths=[Path('deploy/install-root.sh'),Path('deploy/promote-root.sh'),Path('deploy/rollback-root.sh')]
+        for path in paths:subprocess.run(['sh','-n',str(path)],check=True)
+        install,promote,rollback=(path.read_text() for path in paths)
+        self.assertIn("'--first-device'",install)
+        self.assertIn('allowed_ips="$1"',install)
+        self.assertIn('/etc/seoul-dashboard-canary',install)
+        self.assertIn('/etc/seoul-dashboard-canary',rollback)
+        self.assertIn("read_text().splitlines()!=list(map(str,ips))",promote)
+        self.assertIn('nft -c -f "$transaction"',promote)
+        self.assertIn('nft -f "$restore"',promote)
+        self.assertIn('mv -f -- "$new_config" /etc/seoul-dashboard.nft',promote)
+
     def test_release_export_uses_only_reviewed_clean_commit(self):
         import importlib.util,io,subprocess,tarfile,tempfile
         spec=importlib.util.spec_from_file_location('release_export',Path('deploy/export.py'));module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

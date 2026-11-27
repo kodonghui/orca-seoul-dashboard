@@ -2,7 +2,9 @@
 # Run only after release approval and after QA creates deploy/RELEASE_READY.
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo 'root required' >&2; exit 1; }
-[ "$#" -eq 3 ] || { echo 'Supply the verified IPv4 addresses of iphone-15-pro, elddlwkd, saltulux-desktop in that order.' >&2; exit 1; }
+canary=0
+if [ "$#" -eq 4 ] && [ "$1" = '--first-device' ]; then canary=1; shift; fi
+[ "$#" -eq 3 ] || { echo 'Supply [--first-device] and the verified IPv4 addresses of iphone-15-pro, elddlwkd, saltulux-desktop in that order.' >&2; exit 1; }
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 [ -f "$source_dir/deploy/RELEASE_READY" ] || { echo 'Release gate is not passed; installation refused.' >&2; exit 1; }
 release_commit=$(tr -d '\r\n' < "$source_dir/deploy/RELEASE_READY")
@@ -19,7 +21,7 @@ names=('iphone-15-pro','elddlwkd','saltulux-desktop')
 if any(str(ip) not in by_name.get(name,[]) for name,ip in zip(names,ips)):
     raise SystemExit('Addresses do not match the three approved devices')
 PY
-for item in /etc/seoul-dashboard.nft /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /home/orca/.local/opt/seoul-dashboard /home/orca/.config/seoul-dashboard/config.toml; do
+for item in /etc/seoul-dashboard.nft /etc/seoul-dashboard-canary /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /home/orca/.local/opt/seoul-dashboard /home/orca/.config/seoul-dashboard/config.toml; do
   [ ! -e "$item" ] || { echo "Already exists: $item; refusing to overwrite" >&2; exit 1; }
 done
 [ -d /home/orca ] || { echo 'Missing /home/orca' >&2; exit 1; }
@@ -41,7 +43,7 @@ rollback_partial() {
   if /usr/sbin/nft list table inet seoul_dashboard >/dev/null 2>&1; then
     /usr/sbin/nft delete table inet seoul_dashboard || true
   fi
-  rm -f /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /etc/seoul-dashboard.nft
+  rm -f /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /etc/seoul-dashboard.nft /etc/seoul-dashboard-canary
   systemctl daemon-reload || true
   # These paths were checked absent before this installation began.
   rm -f /home/orca/.config/seoul-dashboard/config.toml
@@ -58,12 +60,18 @@ orca_uid=$(id -u orca)
 sed "s/@ORCA_UID@/$orca_uid/g" "$stage/deploy/seoul-dashboard.service" > /etc/systemd/system/seoul-dashboard.service
 chmod 644 /etc/systemd/system/seoul-dashboard.service
 install -m 644 "$stage/deploy/seoul-dashboard-firewall.service" /etc/systemd/system/seoul-dashboard-firewall.service
+allowed_ips="$1, $2, $3"
+if [ "$canary" -eq 1 ]; then
+  allowed_ips="$1"
+  printf '%s\n%s\n%s\n' "$1" "$2" "$3" > /etc/seoul-dashboard-canary
+  chmod 600 /etc/seoul-dashboard-canary
+fi
 cat > /etc/seoul-dashboard.nft <<NFT
 table inet seoul_dashboard {
  chain protect_dashboard {
   type filter hook input priority -5; policy accept;
   tcp dport 8790 iifname "lo" accept
-  tcp dport 8790 iifname "tailscale0" ip saddr { $1, $2, $3 } accept
+  tcp dport 8790 iifname "tailscale0" ip saddr { $allowed_ips } accept
   tcp dport 8790 counter drop
  }
 }
