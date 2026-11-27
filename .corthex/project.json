@@ -62,6 +62,12 @@
       "truth": "source",
       "note": "01단계 결정(사용자님 \"넥서스로 작업해\", 2026-11-27, 항목 #223)에 따라 사람이 보는 장소는 NEXUS. NEXUS는 main 문서를 그리므로 병합 전에는 보이지 않음.",
       "page": "design/mockup/index.html"
+    },
+    "10-wbs": {
+      "human": "nexus",
+      "source": "docs/10-wbs/wbs.md",
+      "truth": "source",
+      "note": "기존 NEXUS 결정에 따름. 병합은 사용자 승인 후 수행."
     }
   },
   "on_nexus": true
