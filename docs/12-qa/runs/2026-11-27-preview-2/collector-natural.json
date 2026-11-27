@@ -45,5 +45,37 @@
     "disk_forecast": 0,
     "collector_host_sample": 25,
     "workspace_usage_nonzero": 146
+  },
+  "sizeObservation": {
+    "startedAt": 1795813200,
+    "lastOkAt": 1795813206,
+    "lastErrorCode": null,
+    "tmpStatus": "partial",
+    "tmpBytes": 8241405707,
+    "tmpFileCount": 211692,
+    "statusCounts": {
+      "gone": 1,
+      "ok": 126,
+      "partial": 1
+    }
+  },
+  "hourObservation": {
+    "hourTs": 1795809600,
+    "sampleCount": 30,
+    "matchesRawAverageAndMaximum": true,
+    "forecastStatus": "insufficient_history",
+    "historyDays": 0.0,
+    "jobs": [
+      {
+        "job": "forecast",
+        "last_ok_at": 1795813501,
+        "last_error_code": null
+      },
+      {
+        "job": "rollup",
+        "last_ok_at": 1795813501,
+        "last_error_code": null
+      }
+    ]
   }
 }
