@@ -29,3 +29,15 @@ class HostTests(unittest.TestCase):
             row = db.execute("SELECT rx_bps,tx_bps FROM net_sample WHERE iface='eth0'").fetchone()
             self.assertEqual(tuple(row), (1, None))
             db.close()
+
+class CollectorTests(unittest.TestCase):
+    def test_collector_real_proc_with_temporary_database(self):
+        from dashboard.collector import Collector
+        with tempfile.TemporaryDirectory() as temp:
+            db = storage.initialize(Path(temp)/'db')
+            collector = Collector(db)
+            collector.collect(60)
+            row = db.execute('SELECT ts, mem_total_bytes FROM host_sample').fetchone()
+            self.assertEqual(row['ts'], 60)
+            self.assertGreater(row['mem_total_bytes'], 0)
+            db.close()
