@@ -1,0 +1,64 @@
+"""Independent jobs update their status without exposing raw exceptions."""
+from datetime import datetime
+import json
+import subprocess
+import time
+from pathlib import Path
+
+
+def run_job(db, job, callback, error):
+    started = int(time.time())
+    begin = time.monotonic()
+    db.execute('''INSERT INTO collector_job(job,last_started_at) VALUES (?,?)
+                  ON CONFLICT(job) DO UPDATE SET last_started_at=excluded.last_started_at''', (job,started))
+    db.commit()
+    try:
+        callback()
+    except Exception:
+        db.rollback()
+        db.execute('UPDATE collector_job SET last_error_code=?,last_error_at=?,last_duration_ms=? WHERE job=?',
+                   (error, int(time.time()), int((time.monotonic()-begin)*1000), job))
+    else:
+        db.execute('UPDATE collector_job SET last_ok_at=?,last_error_code=NULL,last_duration_ms=? WHERE job=?',
+                   (int(time.time()), int((time.monotonic()-begin)*1000), job))
+    db.commit()
+
+
+def cleanup(db, path=None):
+    path = Path(path) if path else Path.home()/'.local/state/seoul-cleanup/runs.jsonl'
+    if not path.exists():
+        return
+    last = {}
+    with path.open(encoding='utf-8') as stream:
+        for line in stream:
+            try:
+                item = json.loads(line)
+                if type(item['apply']) is not bool:
+                    continue
+                timestamp = int(datetime.fromisoformat(item['at']).timestamp())
+                applied = int(item['apply'])
+                freed, planned = item.get('freed_bytes', 0), item.get('planned_bytes')
+                categories, removed = item.get('categories', {}), item.get('worktrees_removed', [])
+                if type(freed) is not int or freed < 0 or (planned is not None and (type(planned) is not int or planned < 0)) or not isinstance(categories, dict) or not isinstance(removed, list):
+                    continue
+                if not applied:
+                    freed = 0
+                last[applied] = (timestamp, applied, freed, planned, json.dumps(categories, ensure_ascii=False), len(removed))
+            except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                continue
+    with db:
+        for row in last.values():
+            db.execute('INSERT OR IGNORE INTO cleanup_run(run_at,applied,freed_bytes,planned_bytes,categories_json,worktrees_removed_count) VALUES (?,?,?,?,?,?)', row)
+
+
+def failed_units(db, execute=subprocess.run):
+    entries = []
+    for scope, args in [('system', []), ('user', ['--user'])]:
+        result = execute(['systemctl', *args, '--failed', '--plain', '--no-legend', '--no-pager'], capture_output=True, text=True, timeout=30, check=True)
+        for line in result.stdout.splitlines():
+            fields = line.lstrip('● ').split()
+            if fields:
+                entries.append((scope, fields[0], None))
+    with db:
+        db.execute('DELETE FROM failed_unit')
+        db.executemany('INSERT INTO failed_unit(scope,unit,failed_since) VALUES (?,?,?)', entries)
