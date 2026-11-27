@@ -55,7 +55,7 @@ try {
  await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});await evaluate("navigate('/disk')");
  await waitFor("document.querySelector('#view details summary')!==null");
  await evaluate("document.querySelector('#view details summary').click()");
- await waitFor("document.querySelector('#view details[open] meter')!==null");
+ await waitFor("document.querySelector('#view .brk meter')!==null && document.querySelector('#view details[open]')!==null");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
  await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view details summary')!==null");
  await clickHref('#resources/disk/14d');await waitFor("location.pathname==='/resources' && location.search.includes('group=disk') && location.search.includes('range=14d')");
