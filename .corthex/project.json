@@ -68,6 +68,18 @@
       "source": "docs/10-wbs/wbs.md",
       "truth": "source",
       "note": "기존 NEXUS 결정에 따름. 병합은 사용자 승인 후 수행."
+    },
+    "11-development": {
+      "human": "nexus",
+      "source": "dashboard/",
+      "truth": "source",
+      "note": "코드와 테스트는 PR #5에서 검토하며, NEXUS는 병합된 기본 브랜치의 기록을 표시한다."
+    },
+    "12-qa": {
+      "human": "nexus",
+      "source": "docs/12-qa/",
+      "truth": "source",
+      "note": "TC·BUG·실행 기록과 릴리스 게이트는 저장소가 원본이다. NEXUS는 병합된 기본 브랜치를 표시한다."
     }
   },
   "on_nexus": true
