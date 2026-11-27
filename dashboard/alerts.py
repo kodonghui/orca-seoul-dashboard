@@ -58,13 +58,16 @@ def evaluate(db, ts, rules=None, pressure=None, forecast_rule=(30,7)):
             current=db.execute('SELECT * FROM alert WHERE rule_id=? AND resolved_at IS NULL',(rule,)).fetchone()
             if w is None or c is None: continue
             desired='critical' if all(x>=crit for x in c) else 'warning' if all(x>=warn for x in w) else None
-            last=c[-1] if desired=='critical' else w[-1]
+            last=c[-1] if desired=='critical' or (current and current['level']=='critical') else w[-1]
             if current:
                 if clear is not None and all(x < warn*0.8 for x in clear):
                     db.execute('UPDATE alert SET resolved_at=?,last_value=? WHERE alert_id=?',(ts,last,current['alert_id']))
                 else:
                     upgrade=current['level']=='warning' and desired=='critical'
-                    db.execute('UPDATE alert SET level=?,escalated_at=?,threshold=?,last_value=?,peak_value=MAX(peak_value,?) WHERE alert_id=?',('critical' if upgrade else current['level'],ts if upgrade else current['escalated_at'],crit if upgrade else current['threshold'],last,last,current['alert_id']))
+                    # Warning and critical PSI use different kernel series.
+                    # Start a new peak when escalation changes the series.
+                    peak=last if upgrade else max(current['peak_value'],last)
+                    db.execute('UPDATE alert SET level=?,escalated_at=?,threshold=?,last_value=?,peak_value=? WHERE alert_id=?',('critical' if upgrade else current['level'],ts if upgrade else current['escalated_at'],crit if upgrade else current['threshold'],last,peak,current['alert_id']))
             elif desired:
                 db.execute('INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES (?,?,?,?,?,?)',(rule,desired,ts,crit if desired=='critical' else warn,last,last))
         forecast=db.execute('SELECT * FROM disk_forecast WHERE computed_at<=? ORDER BY computed_at DESC LIMIT 1',(ts,)).fetchone()

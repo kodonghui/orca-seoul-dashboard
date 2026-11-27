@@ -111,3 +111,35 @@ class AlertsTests(unittest.TestCase):
             for m in range(11):db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_avail_bytes) VALUES(?,?,?)',(m*60,76,24))
             db.commit();alerts.evaluate(db,600)
             self.assertIsNone(db.execute('SELECT resolved_at FROM alert').fetchone()[0]);db.close()
+
+    def test_memory_pressure_critical_values_use_full_series_until_clear(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            for minute in range(6):
+                db.execute('INSERT INTO host_sample(ts,psi_mem_some_avg60,psi_mem_full_avg60) VALUES(?,?,?)',(minute*60,11,0))
+            db.commit();alerts.evaluate(db,300)
+            for minute in range(6,12):
+                db.execute('INSERT INTO host_sample(ts,psi_mem_some_avg60,psi_mem_full_avg60) VALUES(?,?,?)',(minute*60,11,6))
+            db.commit();alerts.evaluate(db,660)
+            alert=db.execute("SELECT level,last_value,peak_value FROM alert WHERE rule_id='psi_memory' AND resolved_at IS NULL").fetchone()
+            self.assertEqual(tuple(alert),('critical',6,6))
+            for minute in range(12,18):
+                db.execute('INSERT INTO host_sample(ts,psi_mem_some_avg60,psi_mem_full_avg60) VALUES(?,?,?)',(minute*60,11,1))
+            db.commit();alerts.evaluate(db,1020)
+            alert=db.execute("SELECT level,last_value,peak_value FROM alert WHERE rule_id='psi_memory' AND resolved_at IS NULL").fetchone()
+            self.assertEqual(tuple(alert),('critical',1,6));db.close()
+
+    def test_cpu_pressure_critical_uses_avg60_while_level_remains_critical(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            for minute in range(6):
+                db.execute('INSERT INTO host_sample(ts,psi_cpu_some_avg300,psi_cpu_some_avg60) VALUES(?,?,?)',(minute*60,30,0))
+            db.commit();alerts.evaluate(db,300)
+            for minute in range(6,12):
+                db.execute('INSERT INTO host_sample(ts,psi_cpu_some_avg300,psi_cpu_some_avg60) VALUES(?,?,?)',(minute*60,30,60))
+            db.commit();alerts.evaluate(db,660)
+            for minute in range(12,18):
+                db.execute('INSERT INTO host_sample(ts,psi_cpu_some_avg300,psi_cpu_some_avg60) VALUES(?,?,?)',(minute*60,30,1))
+            db.commit();alerts.evaluate(db,1020)
+            alert=db.execute("SELECT level,last_value,peak_value FROM alert WHERE rule_id='psi_cpu' AND resolved_at IS NULL").fetchone()
+            self.assertEqual(tuple(alert),('critical',1,60));db.close()
