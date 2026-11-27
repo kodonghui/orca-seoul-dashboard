@@ -125,8 +125,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(200,{'checkedAt':iso(check['last_ok_at']) if check else None,'items':[{'scope':r['scope'],'unit':r['unit'],'failedSince':iso(r['failed_since'])} for r in units]}); return
             if parsed.path=='/api/collector':
                 resources=db.execute("SELECT AVG(cpu_pct),AVG(rss_bytes) FROM usage_sample JOIN usage_bucket USING(bucket_id) WHERE kind='collector' AND ts>=?",(int(time.time())-3600,)).fetchone()
-                jobs=db.execute('SELECT * FROM collector_job ORDER BY job').fetchall()
-                self.json(200,{'self':{'cpuPctAvg1h':resources[0],'rssBytes':int(resources[1]) if resources[1] is not None else None},'jobs':[{'job':r['job'],'lastOkAt':iso(r['last_ok_at']),'lastErrorCode':r['last_error_code'],'lastErrorAt':iso(r['last_error_at']),'lastDurationMs':r['last_duration_ms']} for r in jobs]}); return
+                rows={r['job']:r for r in db.execute('SELECT * FROM collector_job')}
+                jobs=[]
+                for name in ('host','usage','catalog','sizes','units','cleanup','rollup','prune','forecast','backfill'):
+                    r=rows.get(name)
+                    jobs.append({'job':name,'lastOkAt':iso(r['last_ok_at']) if r else None,'lastErrorCode':r['last_error_code'] if r else None,'lastErrorAt':iso(r['last_error_at']) if r else None,'lastDurationMs':r['last_duration_ms'] if r else None})
+                self.json(200,{'self':{'cpuPctAvg1h':resources[0],'rssBytes':int(resources[1]) if resources[1] is not None else None},'jobs':jobs}); return
             if parsed.path=='/api/alerts':
                 states=query.get('state',['all']); limits=query.get('limit',['100'])
                 if len(states)!=1 or states[0] not in ('open','all'): self.problem(400,'invalid_param','state'); return

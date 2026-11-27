@@ -78,6 +78,11 @@ def record(db, ts, previous, elapsed, proc=Path('/proc'), collector_pid=None):
         for kind in ('orca_common', 'system', 'collector'):
             db.execute('INSERT OR IGNORE INTO usage_bucket(kind,label) VALUES (?,?)', (kind, {'orca_common':'Orca 공통','system':'시스템','collector':'수집기'}[kind]))
         ids = {r['kind']: r['bucket_id'] for r in db.execute('SELECT kind,bucket_id FROM usage_bucket WHERE kind != ?', ('workspace',))}
+        # A known active bucket with no processes is a real zero, not a missing sample.
+        for _,bucket_id in paths:
+            totals.setdefault(bucket_id,{'cpu_pct':0.0,'rss_bytes':0,'process_count':0})
+        for kind in ids:
+            totals.setdefault(kind,{'cpu_pct':0.0,'rss_bytes':0,'process_count':0})
         for key, value in totals.items():
             bucket = ids[key] if isinstance(key, str) else key
             db.execute('INSERT OR IGNORE INTO usage_sample VALUES (?,?,?,?,?)', (ts, bucket, min(600, value['cpu_pct']), value['rss_bytes'], value['process_count']))

@@ -89,3 +89,18 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(self.request(path,method='POST')[0].status,405)
             self.assertEqual(self.request(path,host='unknown.invalid')[0].status,421)
         self.assertEqual(snapshot(),before)
+
+    def test_collector_lists_all_jobs_before_first_run(self):
+        r,b=self.request('/api/collector');data=json.loads(b)
+        self.assertEqual(len(data['jobs']),10)
+        self.assertTrue(all(item['lastOkAt'] is None for item in data['jobs']))
+
+    def test_alert_history_recent_first_and_open_not_duplicated(self):
+        db=storage.connect(self.db);now=int(time.time())
+        for offset in (120,60,30):
+            db.execute("INSERT INTO alert(rule_id,level,opened_at,resolved_at,threshold,peak_value,last_value) VALUES ('disk_used_pct','warning',?,?,80,82,74)",(now-offset,now-offset+10))
+        db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES ('disk_used_pct','warning',?,80,83,83)",(now,));db.commit();db.close()
+        response,body=self.request('/api/alerts?state=all&limit=10');self.assertEqual(response.status,200);data=json.loads(body)
+        self.assertEqual(len(data['open']),1);self.assertEqual(len(data['closed']),3)
+        self.assertEqual([a['openedAt'] for a in data['closed']],sorted((a['openedAt'] for a in data['closed']),reverse=True))
+        response,body=self.request('/api/alerts?state=open');self.assertEqual(json.loads(body)['closed'],[])

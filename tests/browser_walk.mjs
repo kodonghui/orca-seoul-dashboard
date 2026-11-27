@@ -32,7 +32,7 @@ try {
  await call('Emulation.setDeviceMetricsOverride',{width:393,height:852,deviceScaleFactor:1,mobile:true});
  await waitFor("document.querySelector('#view .verdict') !== null");
  async function pageCheck(){if(process.env.PAGE_CHECK){const report=await evaluate(readFileSync(process.env.PAGE_CHECK,'utf8'));console.log('page-check',report.viewport.width,JSON.stringify(report.counts));if(report.counts.warn)console.log('warnings',JSON.stringify(report.issues.filter(x=>x.level==='warn').slice(0,6)));if(!report.pass)throw Error(JSON.stringify(report.issues.filter(x=>x.level==='error').slice(0,6)));}}
- async function screenshot(name){if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});const result=await call('Page.captureScreenshot',{format:'png'});writeFileSync(join(process.env.QA_SCREENSHOT_DIR,name),Buffer.from(result.data,'base64'));}}
+ async function screenshot(name){if(process.env.QA_SCREENSHOT_DIR){await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(resolve,300))))');mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});const result=await call('Page.captureScreenshot',{format:'png'});writeFileSync(join(process.env.QA_SCREENSHOT_DIR,name),Buffer.from(result.data,'base64'));}}
  let summary;
  for(let i=0;i<700;i++){summary=await (await fetch(url+'/api/summary')).json();if(summary.asOf&&summary.cards.cpu.busyPct!==null)break;await delay(100)}
  if(!summary?.asOf||summary.cards.cpu.busyPct===null)throw Error('real CPU delta not available');
@@ -57,7 +57,7 @@ try {
  const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
  await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");await clickHref('#collector');await waitFor("document.querySelector('#view h1')?.textContent==='수집기 상태'");
- const collectorApi=await (await fetch(url+'/api/collector')).json();if(collectorApi.jobs.length)await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(collectorApi.jobs[0].job)})`);
+ const collectorApi=await (await fetch(url+'/api/collector')).json();if(collectorApi.jobs.length!==10)throw Error('collector job count incorrect');await waitFor("document.querySelector('#view')?.textContent.includes('호스트 표본')");
  await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");
  await pageCheck();await screenshot('status-1366.png');

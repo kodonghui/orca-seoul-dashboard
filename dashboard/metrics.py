@@ -36,7 +36,7 @@ def series(db, period, group, now):
             query=f'SELECT {tscol}, {column}, {maximum.split(":")[-1]} FROM {table} WHERE {where}'
         else:
             if step==600:
-                enough = "COUNT(*)>=10" if group=='network' else "COUNT(*)>=10 OR SUM(CASE WHEN source='sysstat' THEN 1 ELSE 0 END)>0"
+                enough = f"COUNT({column})>=10" if group=='network' else f"COUNT({column})>=10 OR SUM(CASE WHEN source='sysstat' AND {column} IS NOT NULL THEN 1 ELSE 0 END)>0"
                 query=f'SELECT ({tscol}/?)*?, CASE WHEN {enough} THEN AVG({column}) ELSE NULL END FROM {table} WHERE {where} GROUP BY 1'
             else:
                 query=f'SELECT ({tscol}/?)*?, AVG({column}) FROM {table} WHERE {where} GROUP BY 1'

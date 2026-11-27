@@ -5,6 +5,8 @@ set -eu
 [ "$#" -eq 3 ] || { echo 'Supply the verified IPv4 addresses of iphone-15-pro, elddlwkd, saltulux-desktop in that order.' >&2; exit 1; }
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 [ -f "$source_dir/deploy/RELEASE_READY" ] || { echo 'Release gate is not passed; installation refused.' >&2; exit 1; }
+release_commit=$(tr -d '\r\n' < "$source_dir/deploy/RELEASE_READY")
+printf '%s' "$release_commit" | grep -Eq '^[0-9a-f]{40}$' || { echo 'Invalid release commit marker' >&2; exit 1; }
 /usr/bin/python3 - "$@" <<'PY'
 import ipaddress,json,subprocess,sys
 ips=[ipaddress.IPv4Address(x) for x in sys.argv[1:]]
@@ -21,19 +23,41 @@ for item in /etc/seoul-dashboard.nft /etc/systemd/system/seoul-dashboard.service
   [ ! -e "$item" ] || { echo "Already exists: $item; refusing to overwrite" >&2; exit 1; }
 done
 [ -d /home/orca ] || { echo 'Missing /home/orca' >&2; exit 1; }
+archive=$(mktemp)
+stage=$(mktemp -d)
+cleanup_stage() {
+  rm -f -- "$archive"
+  /usr/bin/python3 -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$stage"
+}
+trap 'cleanup_stage' EXIT
+/usr/bin/python3 "$source_dir/deploy/export.py" "$source_dir" "$release_commit" > "$archive"
 if /usr/sbin/nft list table inet seoul_dashboard >/dev/null 2>&1; then
   echo 'Firewall table already exists; refusing to overwrite' >&2; exit 1
 fi
-trap 'echo "Installation failed; removing new service and firewall configuration" >&2; "$source_dir/deploy/rollback-root.sh" || true' EXIT
+tar -xf "$archive" -C "$stage"
+rollback_partial() {
+  systemctl disable --now seoul-dashboard.service 2>/dev/null || true
+  systemctl disable --now seoul-dashboard-firewall.service 2>/dev/null || true
+  if /usr/sbin/nft list table inet seoul_dashboard >/dev/null 2>&1; then
+    /usr/sbin/nft delete table inet seoul_dashboard || true
+  fi
+  rm -f /etc/systemd/system/seoul-dashboard.service /etc/systemd/system/seoul-dashboard-firewall.service /etc/seoul-dashboard.nft
+  systemctl daemon-reload || true
+  # These paths were checked absent before this installation began.
+  rm -f /home/orca/.config/seoul-dashboard/config.toml
+  /usr/bin/python3 -c 'import shutil; shutil.rmtree("/home/orca/.local/opt/seoul-dashboard", ignore_errors=True)'
+}
+trap 'echo "Installation failed; removing new service and firewall configuration" >&2; rollback_partial; cleanup_stage' EXIT
 
 install -d -o orca -g orca -m 700 /home/orca/.local/opt/seoul-dashboard /home/orca/.local/state/seoul-dashboard /home/orca/.config/seoul-dashboard
-for item in dashboard db config web; do cp -a "$source_dir/$item" /home/orca/.local/opt/seoul-dashboard/; done
+for item in dashboard db config web deploy; do cp -a "$stage/$item" /home/orca/.local/opt/seoul-dashboard/; done
+rm -f -- "$archive"
 chown -R orca:orca /home/orca/.local/opt/seoul-dashboard
-install -o orca -g orca -m 600 "$source_dir/config/dashboard.toml" /home/orca/.config/seoul-dashboard/config.toml
+install -o orca -g orca -m 600 "$stage/config/dashboard.toml" /home/orca/.config/seoul-dashboard/config.toml
 orca_uid=$(id -u orca)
-sed "s/@ORCA_UID@/$orca_uid/g" "$source_dir/deploy/seoul-dashboard.service" > /etc/systemd/system/seoul-dashboard.service
+sed "s/@ORCA_UID@/$orca_uid/g" "$stage/deploy/seoul-dashboard.service" > /etc/systemd/system/seoul-dashboard.service
 chmod 644 /etc/systemd/system/seoul-dashboard.service
-install -m 644 "$source_dir/deploy/seoul-dashboard-firewall.service" /etc/systemd/system/seoul-dashboard-firewall.service
+install -m 644 "$stage/deploy/seoul-dashboard-firewall.service" /etc/systemd/system/seoul-dashboard-firewall.service
 cat > /etc/seoul-dashboard.nft <<NFT
 table inet seoul_dashboard {
  chain protect_dashboard {
@@ -50,4 +74,5 @@ systemctl daemon-reload
 systemctl enable --now seoul-dashboard-firewall.service
 systemctl enable --now seoul-dashboard.service
 
+cleanup_stage
 trap - EXIT

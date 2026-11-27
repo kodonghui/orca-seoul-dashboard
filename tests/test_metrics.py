@@ -71,3 +71,13 @@ class MetricsTests(unittest.TestCase):
             self.assertIsNone(usage_api.detail(db,1,'7d',1140)['series'][0]['v'][-1])
             db.execute("INSERT INTO host_sample(ts,source,cpu_busy_pct) VALUES(1200,'sysstat',30)");db.commit()
             self.assertEqual(metrics.series(db,'7d','cpu',1200)['series'][0]['v'][-1],30);db.close()
+
+    def test_missing_metric_inside_full_bucket_remains_gap(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            for m in range(10):
+                db.execute('INSERT INTO host_sample(ts,cpu_busy_pct) VALUES(?,?)',(600+m*60,None if m==3 else 20))
+                db.execute("INSERT INTO net_sample VALUES (?,'eth0',100,200,?,20)",(600+m*60,None if m==4 else 10))
+            db.commit()
+            self.assertIsNone(metrics.series(db,'7d','cpu',1140)['series'][0]['v'][-1])
+            self.assertIsNone(metrics.series(db,'7d','network',1140)['series'][0]['v'][-1]);db.close()
