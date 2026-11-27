@@ -41,6 +41,10 @@ def cleanup(db, path=None):
                 categories, removed = item.get('categories', {}), item.get('worktrees_removed', [])
                 if type(freed) is not int or freed < 0 or (planned is not None and (type(planned) is not int or planned < 0)) or not isinstance(categories, dict) or not isinstance(removed, list):
                     continue
+                categories = {str(k): {'count': v.get('count', 0), 'bytes': v.get('bytes', 0)}
+                              for k,v in categories.items() if isinstance(k,str) and len(k)<=60
+                              and isinstance(v,dict) and type(v.get('count',0)) is int and type(v.get('bytes',0)) is int
+                              and v.get('count',0)>=0 and v.get('bytes',0)>=0}
                 if not applied:
                     freed = 0
                 last[applied] = (timestamp, applied, freed, planned, json.dumps(categories, ensure_ascii=False), len(removed))

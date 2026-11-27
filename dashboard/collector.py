@@ -1,9 +1,11 @@
 """Minute-aligned host sampling; no service installation is performed here."""
 import argparse
+import subprocess
+import sys
 import time
 from pathlib import Path
 
-from . import host, storage, usage, retention, jobs, forecast, catalog
+from . import host, storage, usage, retention, jobs, forecast, catalog, alerts
 
 
 class Collector:
@@ -32,11 +34,26 @@ def main():
     args = parser.parse_args()
     db = storage.initialize(args.db)
     collector = Collector(db)
+    size_process = None
     try:
         while True:
             now = time.time()
             slot = int(now // 60) * 60
             jobs.run_job(db, 'host', lambda: collector.collect(slot), 'proc_read_failed')
+            alerts.evaluate(db, slot)
+            if size_process is not None and size_process.poll() is not None:
+                code=size_process.returncode
+                db.execute('UPDATE collector_job SET last_ok_at=CASE WHEN ?=0 THEN ? ELSE last_ok_at END,last_error_code=CASE WHEN ?=0 THEN NULL ELSE ? END,last_error_at=CASE WHEN ?=0 THEN last_error_at ELSE ? END WHERE job=?',
+                           (code,slot,code,'internal',code,slot,'sizes'))
+                db.commit()
+                size_process=None
+            if slot % 1800 == 0 and size_process is None:
+                try:
+                    size_process=subprocess.Popen(['ionice','-c3','nice','-n19',sys.executable,'-m','dashboard.sizes','--db',str(args.db)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    db.execute("INSERT INTO collector_job(job,last_started_at) VALUES('sizes',?) ON CONFLICT(job) DO UPDATE SET last_started_at=excluded.last_started_at",(slot,))
+                    db.commit()
+                except OSError:
+                    db.execute("INSERT INTO collector_job(job,last_error_code,last_error_at) VALUES ('sizes','internal',?) ON CONFLICT(job) DO UPDATE SET last_error_code='internal',last_error_at=excluded.last_error_at",(slot,)); db.commit()
             if slot % 300 == 0:
                 jobs.run_job(db, 'catalog', lambda: catalog.refresh(db, slot), 'orca_cli_failed')
                 jobs.run_job(db, 'units', lambda: jobs.failed_units(db), 'systemctl_failed')
@@ -50,6 +67,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        if size_process is not None and size_process.poll() is None:
+            size_process.terminate()
+            size_process.wait(timeout=10)
         db.close()
 
 

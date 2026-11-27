@@ -1,0 +1,60 @@
+"""Alert evaluation: complete minute windows only; no gaps are treated as zeros."""
+
+RULES = {
+ 'disk_used_pct': (10,80,90,'all'),
+ 'inode_used_pct': (10,80,90,'all'),
+ 'memory_used_pct': (5,85,92,'all'),
+ 'cpu_busy_pct': (15,85,95,'avg'),
+ 'cpu_steal_pct': (15,10,25,'all'),
+}
+
+
+def value(row, rule):
+    if rule == 'disk_used_pct':
+        used,avail=row['disk_used_bytes'],row['disk_avail_bytes']
+        return 100*used/(used+avail) if used is not None and avail is not None and used+avail else None
+    if rule == 'memory_used_pct':
+        total,avail=row['mem_total_bytes'],row['mem_available_bytes']
+        return 100*(total-avail)/total if total and avail is not None else None
+    return row[rule]
+
+
+def complete(db, ts, minutes, rule):
+    rows=db.execute('SELECT * FROM host_sample WHERE ts BETWEEN ? AND ? ORDER BY ts',(ts-minutes*60,ts)).fetchall()
+    if len(rows)!=minutes+1 or any(row['ts'] != ts-minutes*60+i*60 for i,row in enumerate(rows)):
+        return None
+    values=[value(row,rule) for row in rows]
+    return values if all(v is not None for v in values) else None
+
+
+def evaluate(db, ts):
+    with db:
+        for rule,(minutes,warning,critical,method) in RULES.items():
+            window=complete(db,ts,minutes,rule)
+            clear=complete(db,ts,10,rule)
+            current=db.execute('SELECT * FROM alert WHERE rule_id=? AND resolved_at IS NULL',(rule,)).fetchone()
+            if window is None: continue
+            last=window[-1]
+            def meets(threshold):
+                return sum(window)/len(window)>=threshold if method=='avg' else all(v>=threshold for v in window)
+            desired='critical' if meets(critical) else 'warning' if meets(warning) else None
+            if current:
+                if clear is not None and all(v < warning-5 for v in clear):
+                    db.execute('UPDATE alert SET resolved_at=?,last_value=? WHERE alert_id=?',(ts,last,current['alert_id']))
+                else:
+                    upgrade=current['level']=='warning' and desired=='critical'
+                    db.execute('UPDATE alert SET last_value=?,peak_value=MAX(peak_value,?),level=?,threshold=?,escalated_at=? WHERE alert_id=?',
+                               (last,last,'critical' if upgrade else current['level'],critical if upgrade else current['threshold'],ts if upgrade else current['escalated_at'],current['alert_id']))
+            elif desired:
+                db.execute('INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES(?,?,?,?,?,?)',
+                           (rule,desired,ts,critical if desired=='critical' else warning,max(window),last))
+        rows=db.execute('SELECT ts,oom_kill_total FROM host_sample WHERE ts<=? AND oom_kill_total IS NOT NULL ORDER BY ts DESC LIMIT 2',(ts,)).fetchall()
+        current=db.execute("SELECT * FROM alert WHERE rule_id='oom_kill' AND resolved_at IS NULL").fetchone()
+        if len(rows)==2 and rows[0]['ts']==ts and rows[0]['oom_kill_total']>rows[1]['oom_kill_total']:
+            delta=rows[0]['oom_kill_total']-rows[1]['oom_kill_total']
+            if current:
+                db.execute('UPDATE alert SET escalated_at=?,last_value=?,peak_value=MAX(peak_value,?),detail=? WHERE alert_id=?',(ts,delta,delta,f'강제 종료 {delta}회',current['alert_id']))
+            else:
+                db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value,detail) VALUES ('oom_kill','critical',?,1,?,?,?)",(ts,delta,delta,f'강제 종료 {delta}회'))
+        elif current and ts-(current['escalated_at'] or current['opened_at'])>=1800:
+            db.execute('UPDATE alert SET resolved_at=? WHERE alert_id=?',(ts,current['alert_id']))

@@ -94,6 +94,25 @@ class Handler(BaseHTTPRequestHandler):
         db=sqlite3.connect(uri,uri=True,timeout=2)
         db.row_factory=sqlite3.Row
         try:
+            if parsed.path=='/api/services/failed':
+                check=db.execute("SELECT last_ok_at FROM collector_job WHERE job='units'").fetchone()
+                units=db.execute('SELECT scope,unit,failed_since FROM failed_unit ORDER BY scope,unit').fetchall()
+                self.json(200,{'checkedAt':iso(check['last_ok_at']) if check else None,'items':[{'scope':r['scope'],'unit':r['unit'],'failedSince':iso(r['failed_since'])} for r in units]}); return
+            if parsed.path=='/api/collector':
+                resources=db.execute("SELECT AVG(cpu_pct),AVG(rss_bytes) FROM usage_sample JOIN usage_bucket USING(bucket_id) WHERE kind='collector' AND ts>=?",(int(time.time())-3600,)).fetchone()
+                jobs=db.execute('SELECT * FROM collector_job ORDER BY job').fetchall()
+                self.json(200,{'self':{'cpuPctAvg1h':resources[0],'rssBytes':int(resources[1]) if resources[1] is not None else None},'jobs':[{'job':r['job'],'lastOkAt':iso(r['last_ok_at']),'lastErrorCode':r['last_error_code'],'lastErrorAt':iso(r['last_error_at']),'lastDurationMs':r['last_duration_ms']} for r in jobs]}); return
+            if parsed.path=='/api/alerts':
+                states=query.get('state',['all']); limits=query.get('limit',['100'])
+                if len(states)!=1 or states[0] not in ('open','all'): self.problem(400,'invalid_param','state'); return
+                if len(limits)!=1 or not limits[0].isascii() or not limits[0].isdigit() or not 1<=int(limits[0])<=500: self.problem(400,'invalid_param','limit'); return
+                rows=db.execute('SELECT * FROM alert WHERE resolved_at IS NULL OR resolved_at>=? ORDER BY opened_at DESC',(int(time.time())-90*86400,)).fetchall()
+                opened=[]; closed=[]
+                for a in rows:
+                    item={'alertId':a['alert_id'],'ruleId':a['rule_id'],'name':a['rule_id'],'level':a['level'],'openedAt':iso(a['opened_at']),'threshold':a['threshold'],'unit':'count' if a['rule_id']=='oom_kill' else 'pct','detail':a['detail']}
+                    if a['resolved_at'] is None: item['lastValue']=a['last_value']; opened.append(item)
+                    elif states[0]=='all': item.update(resolvedAt=iso(a['resolved_at']),peakValue=a['peak_value']); closed.append(item)
+                self.json(200,{'open':opened,'closed':closed[:int(limits[0])],'total':len(opened)+len(closed)}); return
             if parsed.path=='/api/metrics':
                 period=query.get('range',[]); group=query.get('group',[])
                 if len(period)!=1 or period[0] not in metrics.RANGES: self.problem(400,'invalid_param','range'); return
