@@ -80,5 +80,5 @@ def record(db, ts, previous, elapsed, proc=Path('/proc'), collector_pid=None):
         ids = {r['kind']: r['bucket_id'] for r in db.execute('SELECT kind,bucket_id FROM usage_bucket WHERE kind != ?', ('workspace',))}
         for key, value in totals.items():
             bucket = ids[key] if isinstance(key, str) else key
-            db.execute('INSERT INTO usage_sample VALUES (?,?,?,?,?)', (ts, bucket, min(600, value['cpu_pct']), value['rss_bytes'], value['process_count']))
+            db.execute('INSERT OR IGNORE INTO usage_sample VALUES (?,?,?,?,?)', (ts, bucket, min(600, value['cpu_pct']), value['rss_bytes'], value['process_count']))
     return processes

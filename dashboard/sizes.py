@@ -1,8 +1,10 @@
 """Sequential size measurement, without following symlinks or other filesystems."""
 import argparse
 import os
+import re
 import stat
 import time
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from . import storage
 
@@ -46,7 +48,13 @@ def targets(db):
         item=emit(row['bare_repo_path'],'bare_repo',row['repo_id'])
         if item: yield item
     home=Path.home()
-    for path,category in [(home/'.claude/projects','claude_sessions'),(home/'.codex/sessions','codex_sessions'),(home/'.config/orca','orca_config'),(Path('/tmp'),'tmp')]:
+    workspace_rows=db.execute('SELECT path,repo_id FROM workspace WHERE repo_id IS NOT NULL').fetchall()
+    prefixes=sorted([(re.sub(r'[^A-Za-z0-9]', '-',row['path']),row['repo_id']) for row in workspace_rows],key=lambda x:len(x[0]),reverse=True)
+    for entry in (home/'.claude/projects').glob('*'):
+        match=next((repo for prefix,repo in prefixes if entry.name==prefix or entry.name.startswith(prefix+'-')),None)
+        item=emit(str(entry),'claude_sessions',match)
+        if item: yield item
+    for path,category in [(home/'.codex/sessions','codex_sessions'),(home/'.config/orca','orca_config'),(Path('/tmp'),'tmp'),(home/'.local/share/orca/workspaces/item202-standalone','unattributed'),(home/'.local/share/orca/workspaces/item202-history','unattributed')]:
         item=emit(str(path),category)
         if item: yield item
 
@@ -64,6 +72,9 @@ def run(db):
         db.execute('''INSERT INTO folder_size(path,category,owner_repo_id,owner_bot_id,workspace_id,bytes,file_count,newest_mtime,status,measured_at,duration_ms)
                       VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET category=excluded.category,owner_repo_id=excluded.owner_repo_id,owner_bot_id=excluded.owner_bot_id,workspace_id=excluded.workspace_id,bytes=excluded.bytes,file_count=excluded.file_count,newest_mtime=excluded.newest_mtime,status=excluded.status,measured_at=excluded.measured_at,duration_ms=excluded.duration_ms''',
                    (path,category,repo,bot,workspace,size,count,newest,status,measured,int((time.monotonic()-started)*1000)))
+        if size is not None and status in ('ok','partial'):
+            day=datetime.fromtimestamp(now,timezone(timedelta(hours=9))).date().isoformat()
+            db.execute('INSERT OR REPLACE INTO folder_size_daily(day,path,category,bytes) VALUES (?,?,?,?)',(day,path,category,size))
         db.commit()
 
 

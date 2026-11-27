@@ -19,3 +19,11 @@ class CatalogTests(unittest.TestCase):
             self.assertIsNone(db.execute('SELECT removed_at FROM workspace').fetchone()[0])
             self.assertEqual(db.execute('SELECT first_seen_at FROM workspace').fetchone()[0],100)
             db.close()
+
+    def test_pending_workspace_is_browsable(self):
+        from dashboard.catalog_api import project
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            catalog.refresh(db,100,[dict(id='r',path='/r',displayName='r',kind='git')],[dict(id='w',repoId='r',hostId='local',path='/w',displayName='w',isBare=False)],[],{})
+            result=project(db,'r'); self.assertIsNone(result['footprintBytes']); self.assertEqual(result['paths'][0]['workspaceId'],'w'); self.assertEqual(result['paths'][0]['status'],'pending')
+            db.close()

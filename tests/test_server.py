@@ -21,6 +21,7 @@ class ServerTests(unittest.TestCase):
         response,body=self.req('GET','/api/summary','attacker.invalid'); self.assertEqual(response.status,421)
         self.assertEqual(json.loads(body)['code'],'misdirected_host')
         response,body=self.req('POST','/api/summary'); self.assertEqual(response.status,405); self.assertEqual(response.getheader('Allow'),'GET, HEAD')
+        response,body=self.req('PROPFIND','/api/summary'); self.assertEqual(response.status,405); self.assertEqual(response.getheader('Allow'),'GET, HEAD')
         response,body=self.req('GET','/api/summary'); self.assertEqual(response.status,200); self.assertEqual(json.loads(body)['unknownReason'],'no_samples')
         response,body=self.req('HEAD','/api/summary'); self.assertEqual(response.status,200); self.assertEqual(body,b'')
     def test_absent_db(self):

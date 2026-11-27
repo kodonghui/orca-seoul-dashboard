@@ -14,7 +14,7 @@ class HostTests(unittest.TestCase):
             db = storage.initialize(Path(temp)/'state'/'db')
             db.close()
             db = storage.initialize(Path(temp)/'state'/'db')
-            self.assertEqual(db.execute('SELECT count(*) FROM schema_version').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT count(*) FROM schema_version').fetchone()[0], 2)
             values, cpu = host.sample(Path(temp)/'missing', Path(temp)/'missing')
             host.record(db, 60, values, cpu, None, {}, {})
             self.assertIsNone(db.execute('SELECT mem_total_bytes FROM host_sample').fetchone()[0])

@@ -49,6 +49,9 @@ class Handler(BaseHTTPRequestHandler):
     server_version = 'SeoulDashboard'
     sys_version = ''
     def log_message(self, *args): pass
+    def __getattr__(self, name):
+        if name.startswith('do_'): return self.reject
+        raise AttributeError(name)
     def send_body(self, status, body, content_type, headers=None):
         self.send_response(status)
         self.send_header('Content-Type',content_type)
@@ -89,11 +92,29 @@ class Handler(BaseHTTPRequestHandler):
             self.problem(500,'internal')
     def route(self):
         parsed=urlsplit(self.path)
+        if parsed.path in ('/','/app.js'):
+            asset=Path(__file__).resolve().parent.parent/'web'/('index.html' if parsed.path=='/' else 'app.js')
+            self.send_body(200,asset.read_bytes(),'text/html; charset=utf-8' if parsed.path=='/' else 'text/javascript; charset=utf-8',{'Content-Security-Policy':"default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}); return
         query=parse_qs(parsed.query,keep_blank_values=True)
         uri='file:'+quote(str(self.server.db_path),safe='/')+'?mode=ro'
         db=sqlite3.connect(uri,uri=True,timeout=2)
         db.row_factory=sqlite3.Row
         try:
+            if parsed.path=='/api/projects':
+                from .catalog_api import projects
+                self.json(200,projects(db)); return
+            if parsed.path.startswith('/api/projects/'):
+                from .catalog_api import project
+                ident=unquote(parsed.path[len('/api/projects/'):])
+                value=project(db,ident)
+                if value is None: self.problem(404,'not_found'); return
+                self.json(200,value); return
+            if parsed.path=='/api/bots':
+                from .catalog_api import bots
+                self.json(200,bots(db,time.time())); return
+            if parsed.path=='/api/disk':
+                from .disk_api import disk
+                self.json(200,disk(db,summary(db,time.time()))); return
             if parsed.path=='/api/services/failed':
                 check=db.execute("SELECT last_ok_at FROM collector_job WHERE job='units'").fetchone()
                 units=db.execute('SELECT scope,unit,failed_since FROM failed_unit ORDER BY scope,unit').fetchall()

@@ -16,7 +16,7 @@ for item in /etc/seoul-dashboard.nft /etc/systemd/system/seoul-dashboard.service
 done
 [ -d /home/orca ] || { echo 'Missing /home/orca' >&2; exit 1; }
 install -d -o orca -g orca -m 700 /home/orca/.local/opt/seoul-dashboard /home/orca/.local/state/seoul-dashboard /home/orca/.config/seoul-dashboard
-for item in dashboard db config; do cp -a "$source_dir/$item" /home/orca/.local/opt/seoul-dashboard/; done
+for item in dashboard db config web; do cp -a "$source_dir/$item" /home/orca/.local/opt/seoul-dashboard/; done
 chown -R orca:orca /home/orca/.local/opt/seoul-dashboard
 install -m 644 "$source_dir/deploy/seoul-dashboard.service" /etc/systemd/system/seoul-dashboard.service
 install -m 644 "$source_dir/deploy/seoul-dashboard-firewall.service" /etc/systemd/system/seoul-dashboard-firewall.service

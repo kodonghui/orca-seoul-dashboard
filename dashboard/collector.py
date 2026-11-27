@@ -1,11 +1,13 @@
 """Minute-aligned host sampling; no service installation is performed here."""
 import argparse
 import subprocess
+import signal
+import threading
 import sys
 import time
 from pathlib import Path
 
-from . import host, storage, usage, retention, jobs, forecast, catalog, alerts
+from . import host, storage, usage, retention, jobs, forecast, catalog, alerts, backfill
 
 
 class Collector:
@@ -22,10 +24,12 @@ class Collector:
         values, cpu = host.sample(self.proc, self.disk)
         net = host.networks(host.read_text(self.proc / 'net' / 'dev'))
         host.record(self.db, ts, values, cpu, self.cpu, net, self.net)
-        self.processes = usage.record(self.db, ts, self.processes, ts-self.previous_ts if self.previous_ts else 0, self.proc)
-        self.previous_ts = ts
         self.cpu = cpu
         self.net = {name: (ts, rx, tx) for name, (rx, tx) in net.items()}
+
+    def collect_usage(self, ts):
+        self.processes = usage.record(self.db, ts, self.processes, ts-self.previous_ts if self.previous_ts else 0, self.proc)
+        self.previous_ts = ts
 
 
 def main():
@@ -33,13 +37,17 @@ def main():
     parser.add_argument('--db', type=Path, default=Path.home()/'.local/state/seoul-dashboard/dashboard.db')
     args = parser.parse_args()
     db = storage.initialize(args.db)
+    jobs.run_job(db, 'backfill', lambda: backfill.backfill(db), 'proc_read_failed')
     collector = Collector(db)
     size_process = None
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda signum, frame: stop.set())
     try:
-        while True:
+        while not stop.is_set():
             now = time.time()
             slot = int(now // 60) * 60
             jobs.run_job(db, 'host', lambda: collector.collect(slot), 'proc_read_failed')
+            jobs.run_job(db, 'usage', lambda: collector.collect_usage(slot), 'proc_read_failed')
             alerts.evaluate(db, slot)
             if size_process is not None and size_process.poll() is not None:
                 code=size_process.returncode
@@ -63,7 +71,7 @@ def main():
                 jobs.run_job(db, 'forecast', lambda: forecast.record(db, slot), 'internal')
             if slot % 86400 == 19*3600 + 30*60:
                 jobs.run_job(db, 'prune', lambda: retention.prune(db, slot), 'internal')
-            time.sleep(max(0.01, slot + 60 - time.time()))
+            stop.wait(max(0.01, slot + 60 - time.time()))
     except KeyboardInterrupt:
         pass
     finally:

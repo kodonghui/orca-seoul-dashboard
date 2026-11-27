@@ -49,9 +49,9 @@ def sample(proc='/proc', disk='/'):
             for line in read_text(proc/'pressure'/kind).splitlines():
                 fields = line.split()
                 values = dict(field.split('=', 1) for field in fields[1:])
-                for interval in (('avg10','avg60','avg300') if kind == 'cpu' and fields[0] == 'some' else ('avg60',)):
+                for interval in ('avg10','avg60','avg300'):
                     column = f'psi_{prefix}_{fields[0]}_{interval}'
-                    if fields[0] in ('some','full') and not (kind == 'cpu' and fields[0] == 'full'):
+                    if fields[0] in ('some','full'):
                         result[column] = float(values[interval])
         except (AttributeError, KeyError, ValueError):
             pass
