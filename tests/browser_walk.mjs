@@ -63,6 +63,9 @@ try {
  await call('Fetch.disable');override=null;
  await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");await waitFor("document.querySelector('#view')?.textContent.includes('보관된 기록')");
  await clickHref('#projects/bots');await waitFor("location.search==='?view=bots' && document.querySelector('#view h2')?.textContent==='봇'");
+ const bots=await (await fetch(url+'/api/bots')).json(),browseBot=bots.items.find(x=>x.homeWorkspaceId);if(!browseBot)throw Error('actual bot home unavailable');
+ await waitFor(`Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes(${JSON.stringify(browseBot.name)}) && e.textContent.includes(${JSON.stringify(browseBot.linkedProject?.name||'연결 안 됨')}))`);
+ await clickHref('#browse/'+encodeURIComponent(browseBot.homeWorkspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(browseBot.name)}`);
  await clickHref('#projects');await waitFor("document.querySelector('#view h2')?.textContent==='프로젝트'");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
  if(!await evaluate("!!document.querySelector('#view details summary')"))throw Error('archived disclosure missing');
@@ -72,7 +75,7 @@ try {
  if(sortedSizes.some((n,i)=>i && sortedSizes[i-1]<n))throw Error('folder size sorting failed');
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
  const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
- if(await evaluate("!!document.querySelector('#view a[download], #view button[data-delete], #view button[data-save]')"))throw Error('preview exposes a write or download action');
+ if(await evaluate("!!document.querySelector('#view a[download], #view button[data-delete], #view button[data-save]') || Array.from(document.querySelectorAll('#view button,#view a')).some(e=>/삭제|저장|내려받기/.test(e.textContent))"))throw Error('preview exposes a write or download action');
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));
  for(const folder of ['docs','docs/12-qa','docs/12-qa/runs','docs/12-qa/runs/2026-11-27-preview-2'])await clickHref('#browse/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent(folder));
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent('docs/12-qa/runs/2026-11-27-preview-2/status-393.png'));
