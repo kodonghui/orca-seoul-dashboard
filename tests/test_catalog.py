@@ -25,5 +25,5 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db=storage.initialize(Path(d)/'db')
             catalog.refresh(db,100,[dict(id='r',path='/r',displayName='r',kind='git')],[dict(id='w',repoId='r',hostId='local',path='/w',displayName='w',isBare=False)],[],{})
-            result=project(db,'r'); self.assertIsNone(result['footprintBytes']); self.assertEqual(result['paths'][0]['workspaceId'],'w'); self.assertEqual(result['paths'][0]['status'],'pending')
+            result=project(db,'r'); self.assertIsNone(result['footprintBytes']); self.assertTrue(result['paths'][0]['workspaceId'].startswith('wt:')); self.assertEqual(result['paths'][0]['status'],'pending')
             db.close()

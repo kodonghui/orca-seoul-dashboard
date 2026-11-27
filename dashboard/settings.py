@@ -17,6 +17,8 @@ def rules(settings):
     valid={}; invalid=[]
     supplied=settings.get('rules',{})
     if not isinstance(supplied,dict): return valid,['rules']
+    expected={'disk_used_pct','inode_used_pct','mem_available_pct','cpu_busy_pct','cpu_steal_pct'}
+    invalid.extend(sorted(expected-set(supplied)))
     for name,rule in supplied.items():
         try:
             minutes=rule['minutes']; warning=rule['warning']; critical=rule['critical']; method=rule['method']
@@ -36,3 +38,27 @@ def server_settings(settings):
     if type(cap) is not int or not 1<=cap<=1048576:
         raise ValueError('invalid preview size')
     return hosts,cap
+
+
+def pressure_rules(settings):
+    fields={'psi_memory':('psi_mem_some_avg60','psi_mem_full_avg60'),'psi_cpu':('psi_cpu_some_avg300','psi_cpu_some_avg60')}
+    supplied=settings.get('pressure_rules',{})
+    valid={}; invalid=[]
+    if not isinstance(supplied,dict): return {},list(fields)
+    for name,columns in fields.items():
+        try:
+            item=supplied[name]; minutes=item['minutes']; warn=item['warning']; crit=item['critical']
+            if type(minutes) is not int or not 1<=minutes<=60 or any(type(x) not in (int,float) or not math.isfinite(x) or not 0<x<=100 for x in (warn,crit)):
+                raise ValueError()
+            valid[name]=(*columns,minutes,warn,crit)
+        except (KeyError,TypeError,ValueError): invalid.append(name)
+    return valid,invalid
+
+
+def forecast_rule(settings):
+    try:
+        rule=settings['forecast_rule']; warning=rule['warning_days']; critical=rule['critical_days']
+        if any(type(x) not in (int,float) or not math.isfinite(x) or x<=0 for x in (warning,critical)) or critical>=warning:
+            raise ValueError()
+        return (warning,critical),[]
+    except (KeyError,TypeError,ValueError): return None,['disk_forecast']

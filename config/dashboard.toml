@@ -31,3 +31,17 @@ minutes = 15
 warning = 10
 critical = 25
 method = "all"
+
+[pressure_rules.psi_memory]
+minutes = 5
+warning = 10
+critical = 5
+
+[pressure_rules.psi_cpu]
+minutes = 5
+warning = 25
+critical = 50
+
+[forecast_rule]
+warning_days = 30
+critical_days = 7

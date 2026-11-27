@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import secrets
 import stat
 import sqlite3
@@ -107,6 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path.startswith('/api/projects/'):
                 from .catalog_api import project
                 ident=unquote(parsed.path[len('/api/projects/'):])
+                if not re.fullmatch(r'[A-Za-z0-9:._-]{1,128}',ident): self.problem(400,'invalid_param','repoId'); return
                 value=project(db,ident)
                 if value is None: self.problem(404,'not_found'); return
                 self.json(200,value); return
@@ -157,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(200,summary(db,time.time())); return
             if parsed.path.startswith('/api/browse/'):
                 root_id=unquote(parsed.path[len('/api/browse/'):])
+                if not re.fullmatch(r'[A-Za-z0-9:._-]{1,200}',root_id): self.problem(400,'invalid_param','rootId'); return
                 row=db.execute('SELECT path,display_name FROM workspace WHERE workspace_id=? AND removed_at IS NULL',(root_id,)).fetchone()
                 if row is None: raise files.Unavailable()
                 if len(query.get('path',[''])) != 1: raise files.InvalidPath()
@@ -185,9 +188,10 @@ class Handler(BaseHTTPRequestHandler):
                 prefix='/api/'+endpoint+'/'
                 if not parsed.path.startswith(prefix): continue
                 root_id=unquote(parsed.path[len(prefix):])
+                if not re.fullmatch(r'[A-Za-z0-9:._-]{1,200}',root_id): self.problem(400,'invalid_param','rootId'); return
                 row=db.execute('SELECT path FROM workspace WHERE workspace_id=? AND removed_at IS NULL',(root_id,)).fetchone()
                 if row is None: raise files.Unavailable()
-                if len(query.get('path',[])) != 1: raise files.InvalidPath()
+                if len(query.get('path',[])) != 1 or not query['path'][0]: raise files.InvalidPath()
                 path=query['path'][0]
                 info,kind,data,extra=files.read_preview(row['path'],path,self.server.preview_max)
                 if endpoint=='image':

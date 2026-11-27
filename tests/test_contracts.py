@@ -1,0 +1,73 @@
+"""HTTP contract boundary tests against an isolated loopback server and database."""
+import http.client
+import json
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from dashboard import server,storage
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); root=Path(self.tmp.name); self.db=root/'db'; work=root/'workspace';work.mkdir()
+        (work/'hello.txt').write_text('hello'); (work/'secret.env').write_text('no')
+        (work/'pic.png').write_bytes(b'\x89PNG\r\n\x1a\nexample'); (work/'token.json').write_text('secret')
+        db=storage.initialize(self.db); now=int(time.time())//60*60
+        db.execute("INSERT INTO project(repo_id,name,registered_path,first_seen_at,last_seen_at) VALUES ('r','Project',?,1,1)",(str(work),))
+        db.execute("INSERT INTO workspace(workspace_id,kind,repo_id,path,display_name,first_seen_at,last_seen_at) VALUES ('w','worktree','r',?,'Workspace',1,1)",(str(work),))
+        db.execute("INSERT INTO usage_bucket(bucket_id,kind,workspace_id,label) VALUES (1,'workspace','w','Workspace')")
+        db.execute('INSERT INTO host_sample(ts,cpu_busy_pct,mem_total_bytes,mem_available_bytes,disk_total_bytes,disk_used_bytes,disk_avail_bytes) VALUES (?,?,?,?,?,?,?)',(now,10,100,50,100,20,80))
+        db.execute('INSERT INTO usage_sample VALUES(?,?,?,?,?)',(now,1,10,20,1));db.commit();db.close()
+        self.srv=server.make_server(self.db,'127.0.0.1',0,['localhost:9999']);self.thread=threading.Thread(target=self.srv.serve_forever,daemon=True);self.thread.start()
+    def tearDown(self):
+        self.srv.shutdown(); self.srv.server_close();self.thread.join();self.tmp.cleanup()
+    def request(self,path,method='GET',host='localhost:9999'):
+        conn=http.client.HTTPConnection('127.0.0.1',self.srv.server_port,timeout=5);conn.request(method,path,headers={'Host':host});r=conn.getresponse();body=r.read();conn.close();return r,body
+    def test_every_operation_success(self):
+        paths=['/api/summary','/api/metrics?range=1h&group=cpu','/api/usage?range=1h','/api/usage/1?range=1h','/api/disk','/api/alerts','/api/services/failed','/api/projects','/api/projects/r','/api/bots','/api/browse/w?path=','/api/preview/w?path=hello.txt','/api/image/w?path=pic.png','/api/collector']
+        for path in paths:
+            with self.subTest(path=path):
+                r,b=self.request(path);self.assertEqual(r.status,200)
+                if '/api/image/' not in path: self.assertIsInstance(json.loads(b),dict)
+                else:self.assertEqual(r.getheader('Content-Disposition'),'inline');self.assertIn('sandbox',r.getheader('Content-Security-Policy'))
+        listing=json.loads(self.request('/api/browse/w?path=')[1]);self.assertNotIn('token.json',[x['name'] for x in listing['entries']])
+    def test_invalid_input_missing_and_hidden(self):
+        cases=[('/api/metrics?range=bad&group=cpu',400,'invalid_param'),('/api/metrics?range=1h&group=bad',400,'invalid_param'),('/api/usage?range=1h&sort=bad',400,'invalid_param'),('/api/usage/xyz?range=1h',400,'invalid_param'),('/api/usage/42?range=1h',404,'not_found'),('/api/projects/missing',404,'not_found'),('/api/browse/w?path=../x',400,'invalid_param'),('/api/preview/w?path=token.json',404,'path_unavailable'),('/api/preview/w?path=missing',404,'path_unavailable'),('/api/image/w?path=hello.txt',415,'not_previewable'),('/api/alerts?limit=0',400,'invalid_param')]
+        for path,status,code in cases:
+            with self.subTest(path=path):
+                r,b=self.request(path); self.assertEqual(r.status,status);data=json.loads(b);self.assertEqual(data['code'],code);self.assertEqual(len(data['traceId']),16)
+    def test_hosts_methods_database_and_internal_failure(self):
+        for path in ('/api/summary','/api/browse/w?path=','/api/image/w?path=pic.png'):
+            with self.subTest(path=path):
+                r,b=self.request(path,host='evil:80');self.assertEqual(r.status,421)
+                self.assertEqual(json.loads(b)['code'],'misdirected_host');self.assertIsNone(r.getheader('Access-Control-Allow-Origin'))
+        r,b=self.request('/api/summary',method='POST');self.assertEqual(r.status,405);self.assertEqual(r.getheader('Allow'),'GET, HEAD')
+        with patch('dashboard.server.summary',side_effect=RuntimeError('secret')):
+            r,b=self.request('/api/summary');self.assertEqual(r.status,500);self.assertNotIn(b'secret',b)
+        self.db.unlink();r,b=self.request('/api/summary');self.assertEqual(r.status,503);self.assertEqual(r.getheader('Retry-After'),'10')
+
+    def test_common_errors_for_every_operation(self):
+        paths=['/api/summary','/api/metrics?range=1h&group=cpu','/api/usage?range=1h','/api/usage/1?range=1h','/api/disk','/api/alerts','/api/services/failed','/api/projects','/api/projects/r','/api/bots','/api/browse/w?path=','/api/preview/w?path=hello.txt','/api/image/w?path=pic.png','/api/collector']
+        for path in paths:
+            with self.subTest(path=path,kind='host'):
+                r,b=self.request(path,host='unknown.invalid');self.assertEqual(r.status,421);self.assertEqual(json.loads(b)['code'],'misdirected_host')
+            with self.subTest(path=path,kind='method'):
+                r,b=self.request(path,method='POST');self.assertEqual(r.status,405);self.assertEqual(r.getheader('Allow'),'GET, HEAD')
+            with self.subTest(path=path,kind='internal'),patch.object(server.Handler,'route',side_effect=RuntimeError('secret')):
+                r,b=self.request(path);self.assertEqual(r.status,500);self.assertEqual(json.loads(b)['code'],'internal');self.assertNotIn(b'secret',b)
+        self.db.unlink()
+        for path in paths:
+            with self.subTest(path=path,kind='database'):
+                r,b=self.request(path);self.assertEqual(r.status,503);self.assertEqual(json.loads(b)['code'],'data_not_ready')
+
+    def test_each_parameterized_operation_rejects_bad_input(self):
+        paths=['/api/metrics?range=bad&group=cpu','/api/usage?range=bad','/api/usage/1?range=bad','/api/alerts?state=bad','/api/projects/%40bad','/api/browse/w?path=../x','/api/preview/w?path=../x','/api/preview/w?path=','/api/image/w?path=../x']
+        for path in paths:
+            with self.subTest(path=path):
+                r,b=self.request(path);self.assertEqual(r.status,400);self.assertEqual(json.loads(b)['code'],'invalid_param')
+        for path in ['/api/usage/99?range=1h','/api/projects/missing','/api/browse/nope?path=','/api/preview/nope?path=x','/api/image/nope?path=x']:
+            with self.subTest(path=path):
+                r,b=self.request(path);self.assertEqual(r.status,404)
+        r,b=self.request('/api/image/w?path=hello.txt');self.assertEqual(r.status,415)

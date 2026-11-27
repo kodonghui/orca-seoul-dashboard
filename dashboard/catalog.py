@@ -1,5 +1,6 @@
 """Refresh the Orca catalogue atomically, preserving removed entities."""
 import json
+import hashlib
 import os
 import subprocess
 from pathlib import Path
@@ -49,7 +50,7 @@ def refresh(db, now, repos=None, worktrees=None, bots=None, homes=None, mapping=
             if not db.execute('SELECT 1 FROM project WHERE repo_id=? AND removed_at IS NULL',(rid,)).fetchone(): continue
             if item.get('isBare'):
                 db.execute('UPDATE project SET bare_repo_path=? WHERE repo_id=?',(item['path'],rid)); continue
-            path=item['path']; wid=item['id']; name=item.get('displayName') or os.path.basename(path)
+            path=item['path']; wid='wt:'+hashlib.sha256(item['id'].encode('utf-8')).hexdigest(); name=item.get('displayName') or os.path.basename(path)
             existing=db.execute('SELECT workspace_id FROM workspace WHERE path=?',(path,)).fetchone()
             if existing and existing['workspace_id'] != wid:
                 warning = 'duplicate_path'

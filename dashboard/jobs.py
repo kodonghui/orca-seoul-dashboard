@@ -29,6 +29,8 @@ def run_job(db, job, callback, error):
 def cleanup(db, path=None):
     path = Path(path) if path else Path.home()/'.local/state/seoul-cleanup/runs.jsonl'
     if not path.exists():
+        with db:
+            db.execute('DELETE FROM cleanup_run')
         return
     last = {}
     with path.open(encoding='utf-8') as stream:
@@ -37,10 +39,14 @@ def cleanup(db, path=None):
                 item = json.loads(line)
                 if type(item['apply']) is not bool:
                     continue
-                timestamp = int(datetime.fromisoformat(item['at']).timestamp())
+                parsed=datetime.fromisoformat(item['at'])
+                if parsed.utcoffset() is None: continue
+                timestamp = int(parsed.timestamp())
                 applied = int(item['apply'])
-                freed, planned = item.get('freed_bytes', 0), item.get('planned_bytes')
-                categories, removed = item.get('categories', {}), item.get('worktrees_removed', [])
+                freed = item['freed_bytes'] if applied else 0
+                planned = item.get('planned_bytes') if applied else item['planned_bytes']
+                categories = item['categories'] if applied else item.get('categories',{})
+                removed = item['worktrees_removed'] if applied else item.get('worktrees_removed',[])
                 if type(freed) is not int or freed < 0 or (planned is not None and (type(planned) is not int or planned < 0)) or not isinstance(categories, dict) or not isinstance(removed, list):
                     continue
                 categories = {str(k): {'count': v.get('count', 0), 'bytes': v.get('bytes', 0)}
@@ -53,6 +59,7 @@ def cleanup(db, path=None):
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):
                 continue
     with db:
+        db.execute('DELETE FROM cleanup_run')
         for row in last.values():
             db.execute('INSERT OR IGNORE INTO cleanup_run(run_at,applied,freed_bytes,planned_bytes,categories_json,worktrees_removed_count) VALUES (?,?,?,?,?,?)', row)
 

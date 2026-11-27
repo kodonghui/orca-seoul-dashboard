@@ -40,6 +40,9 @@ def main():
     db = storage.initialize(args.db)
     config=settings.load(args.config)
     rules,invalid_rules=settings.rules(config)
+    pressure,invalid_pressure=settings.pressure_rules(config)
+    forecast_rule,invalid_forecast=settings.forecast_rule(config)
+    invalid_rules += invalid_pressure + invalid_forecast
     jobs.run_job(db, 'backfill', lambda: backfill.backfill(db), 'proc_read_failed')
     collector = Collector(db)
     size_process = None
@@ -51,7 +54,7 @@ def main():
             slot = int(now // 60) * 60
             jobs.run_job(db, 'host', lambda: collector.collect(slot), 'proc_read_failed')
             jobs.run_job(db, 'usage', lambda: collector.collect_usage(slot), 'proc_read_failed')
-            alerts.evaluate(db, slot, rules)
+            alerts.evaluate(db, slot, rules, pressure, forecast_rule)
             if invalid_rules:
                 db.execute("UPDATE collector_job SET last_error_code='rule_invalid',last_error_at=? WHERE job='host'",(slot,)); db.commit()
             if size_process is not None and size_process.poll() is not None:
