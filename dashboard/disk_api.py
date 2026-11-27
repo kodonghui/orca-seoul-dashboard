@@ -33,7 +33,9 @@ def disk(db, summary):
         if name!='tmp':
             for r in sorted(valid,key=lambda x:x['bytes'],reverse=True)[:5]:
                 path=r['path']; home=str(Path.home()); display='~'+path[len(home):] if path.startswith(home+'/') else path
-                tops.append({'label':Path(path).name,'path':display,'bytes':r['bytes']})
+                top={'label':Path(path).name,'path':display,'bytes':r['bytes']}
+                if r['owner_repo_id']: top['repoId']=r['owner_repo_id']
+                tops.append(top)
         dates=[r['measured_at'] for r in entries if r['measured_at'] is not None]
         cats.append({'category':name,'label':LABELS[name],'bytes':amount,'pct':min(100,100*amount/used) if amount is not None and used else None,'measuredAt':iso(min(dates)) if dates else None,'top':tops})
     other=max(0,used-sumbytes) if complete and used is not None else None

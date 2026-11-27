@@ -23,6 +23,20 @@ class AlertsTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT resolved_at FROM alert').fetchone()[0],1920)
             db.close()
 
+    def test_disk_warning_stays_single_for_twenty_minutes_then_escalates(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            for minute in range(31):
+                db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_avail_bytes) VALUES(?,?,?)',(minute*60,81,19))
+                if minute in (10,30):
+                    db.commit();alerts.evaluate(db,minute*60)
+                    self.assertEqual(tuple(db.execute("SELECT count(*),level FROM alert WHERE rule_id='disk_used_pct' AND resolved_at IS NULL").fetchone()),(1,'warning'))
+            for minute in range(31,42):
+                db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_avail_bytes) VALUES(?,?,?)',(minute*60,91,9))
+            db.commit();alerts.evaluate(db,41*60)
+            self.assertEqual(tuple(db.execute("SELECT count(*),level FROM alert WHERE rule_id='disk_used_pct' AND resolved_at IS NULL").fetchone()),(1,'critical'))
+            db.close()
+
     def test_psi_gap_and_oom(self):
         with tempfile.TemporaryDirectory() as d:
             db=storage.initialize(Path(d)/'db')

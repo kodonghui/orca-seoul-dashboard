@@ -50,6 +50,16 @@ try {
  const bucketHref='#bucket/'+usage.items[0].bucketId;await clickHref(bucketHref);await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`);
  await clickHref('#disk');await waitFor("document.querySelector('#view h1')?.textContent==='디스크'");
  const diskApi=await (await fetch(url+'/api/disk')).json();if(diskApi.usage.usedPct!=null){const expected=diskApi.usage.usedPct.toFixed(1)+'%';await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
+ // Supply a measured workspace category to verify the approved disclosure and links.
+ override={status:200,body:{...diskApi,breakdown:{consistent:true,categories:[{category:'workspace',label:'작업공간',bytes:20,pct:50,measuredAt:null,top:[{label:'시험 프로젝트',path:'~/work',bytes:20,repoId:project.repoId}]}]}}};
+ await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});await evaluate("navigate('/disk')");
+ await waitFor("document.querySelector('#view details summary')!==null");
+ await evaluate("document.querySelector('#view details summary').click()");
+ await waitFor("document.querySelector('#view details[open] meter')!==null");
+ await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
+ await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view details summary')!==null");
+ await clickHref('#resources/disk/14d');await waitFor("location.pathname==='/resources' && location.search.includes('group=disk') && location.search.includes('range=14d')");
+ await call('Fetch.disable');override=null;
  await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");await waitFor("document.querySelector('#view')?.textContent.includes('보관된 기록')");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`);

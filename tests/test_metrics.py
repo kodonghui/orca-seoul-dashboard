@@ -14,6 +14,16 @@ class MetricsTests(unittest.TestCase):
             self.assertLessEqual(metrics.series(db,'14d','cpu',3660)['points'],2016)
             db.close()
 
+    def test_seven_day_series_has_gap_and_expected_bound(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db');now=7*86400
+            for minute in range(20):
+                if minute != 5:
+                    db.execute('INSERT INTO host_sample(ts,cpu_busy_pct) VALUES (?,?)',(now-1200+minute*60,50))
+            db.commit();result=metrics.series(db,'7d','cpu',now)
+            self.assertLessEqual(result['points'],1008)
+            self.assertIn(None,result['series'][0]['v']);db.close()
+
     def test_90_days_preserves_all_hourly_points_and_latest(self):
         from dashboard import usage_api
         with tempfile.TemporaryDirectory() as d:
