@@ -23,3 +23,5 @@
 - S2 30개: BUG-002·BUG-003·BUG-006·BUG-007·BUG-011·BUG-012·BUG-013·BUG-015·BUG-018·BUG-021·BUG-023·BUG-027·BUG-028·BUG-029·BUG-030·BUG-032·BUG-033·BUG-034·BUG-035·BUG-036·BUG-038·BUG-040·BUG-042·BUG-044·BUG-045·BUG-046·BUG-047·BUG-049·BUG-050·BUG-052.
 
 추천은 먼저 사용자님께 PR #4·#5 병합과 위 미실행 항목의 처리 방식을 각각 확인받고, 병합 후 회귀 검사 및 실제 NEXUS 그림을 확인하는 것이다. 실제 기기나 날짜가 필요한 항목은 첫 기기 한정 검증의 승인 여부와 성공 신호·기한을 따로 정하고, 그 외에 통과할 수 없는 named gate는 사용자님의 명시적 결정 없이 면제하지 않는다. root 설치와 서비스 실행은 그 결정 뒤에만 수행한다.
+
+이 판정은 [corthex-build SKILL.md](/home/orca/.codex/plugins/cache/corthex/corthex/0.18.0/skills/corthex-build/SKILL.md)의 릴리스 게이트 지시와 [12단계 게이트 기준](/home/orca/.codex/plugins/cache/corthex/corthex/0.18.0/skills/corthex-build/references/12-qa.md)을 따른다. 기준은 “Any `gate` case without a `pass`, except a `waived` case with the user's DEC”와 “Any open S1 or S2 bug”를 차단 항목으로 명시하고, 게이트 밖 예외도 항목별 사용자 결정을 요구한다. 별도로 이 작업의 사용자 지시는 PR 병합과 서비스 설치 전에 사용자님 승인을 요구한다.
