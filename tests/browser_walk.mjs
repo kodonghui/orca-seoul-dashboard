@@ -40,6 +40,8 @@ try {
  const expectedCpu=summary.cards.cpu.busyPct.toFixed(1)+'%';
  if(await evaluate("document.querySelector('.cards .card .val')?.textContent")!==expectedCpu)throw Error('status card does not match API');
  await pageCheck();await screenshot('status-393.png');
+ await evaluate("document.querySelector('#view .cards a[href=\"/disk\"]').click()");await waitFor("location.pathname==='/disk' && document.querySelector('#view h1')?.textContent==='디스크'");
+ await evaluate("navigate('/')");await waitFor("document.querySelector('#view .verdict')!==null");
  const projects=await (await fetch(url+'/api/projects')).json();const project=projects.items.find(x=>x.name==='orca-seoul-dashboard');if(!project)throw Error('dashboard project missing');
  const detail=await (await fetch(url+'/api/projects/'+encodeURIComponent(project.repoId))).json();
  const work=detail.paths.find(x=>x.path.endsWith('/orca-seoul-dashboard/build')&&x.workspaceId);if(!work)throw Error('test workspace missing');
