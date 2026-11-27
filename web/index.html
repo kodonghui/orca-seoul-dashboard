@@ -212,6 +212,25 @@ a.row:hover{background:var(--layer-hover-01)}
 .row .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .meta{grid-column:1/-1;font-size:13px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 10px}
 .row .right{text-align:right;font-weight:600}
+
+.resource-row{grid-template-areas:"name cpu" "detail detail" "memory memory"}
+.resource-name{grid-area:name}.resource-cpu{grid-area:cpu}.resource-memory{grid-area:memory}.resource-detail{grid-area:detail}
+.resource-memory,.resource-detail,.project-workspaces,.project-detail{font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}
+.project-row{grid-template-areas:"name size" "workspaces workspaces" "detail detail"}
+.project-name{grid-area:name}.project-size{grid-area:size}.project-workspaces{grid-area:workspaces}.project-detail{grid-area:detail}
+@media (min-width:1024px){
+ .resource-row{grid-template-areas:"name cpu memory detail";grid-template-columns:minmax(0,1.5fr) minmax(65px,.6fr) minmax(0,1.4fr) minmax(0,1.5fr)}
+ .project-row{grid-template-areas:"name size workspaces detail";grid-template-columns:minmax(0,1.2fr) minmax(75px,.6fr) minmax(0,1fr) minmax(0,2fr)}
+}
+.file-header{display:none}
+.file-row{grid-template-areas:"name size" "type time"}
+.file-name{grid-area:name;overflow-wrap:anywhere}.file-size{grid-area:size}.file-type{grid-area:type}.file-time{grid-area:time;text-align:right}
+.file-type,.file-time{font-size:13px;color:var(--text-secondary)}
+@media (min-width:1024px){
+ .file-header,.file-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(64px,.6fr) minmax(80px,.7fr) minmax(0,1.7fr);gap:12px}
+ .file-header{font-size:13px;color:var(--text-secondary);padding:0 0 8px}
+ .file-row{grid-template-areas:"name type size time"}.file-time{text-align:left;overflow-wrap:anywhere}
+}
 .alert-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border-subtle-01);text-decoration:none;color:inherit;min-height:56px}
 .alert-row:last-child{border-bottom:0}
 
