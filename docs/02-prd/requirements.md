@@ -62,8 +62,8 @@
 | REQ-029 | 수집기는 1분마다 네트워크 인터페이스(eth0, tailscale0)별 송수신 바이트를 기록하고, 대시보드는 그 추이를 보여 준다. | functional | Should | CTX-003 | 01확정 5 "02에서 다시 보기", 질문 2 | active |
 | REQ-030 | 수집기는 5분마다 실패(failed) 상태인 systemd 서비스 목록(시스템과 orca 사용자 서비스)을 읽어 기록하고, 대시보드는 그 목록을 보여 준다. | functional | Should | CTX-003 | 01확정 5 "02에서 다시 보기", 질문 3 | active |
 | REQ-031 | 대시보드는 수집기 자신이 쓰는 CPU와 메모리를 보여 준다. | functional | Should | CTX-003 | domain.md H-11 | active |
-| REQ-032 | 대시보드는 서버 정리 자동화(seoul-cleanup, 이틀마다 04시 KST)의 마지막 실행 시각, 결과 상태, 지운 양을 보여 준다. | functional | Could | CTX-003 | 오랑이 요청(2026-11-27, 외주가 전달), 3.1절 조사 | active |
-| REQ-033 | 서버 정리 실행 기록이 없거나 지운 양을 읽을 수 없으면, 대시보드는 "정리 기록 없음" 또는 "지운 양 모름"을 보여 준다. | functional | Could | CTX-003 | 3.1절 조사(아직 실행 0회, 기록이 글 형태) | active |
+| REQ-032 | 대시보드는 서버 정리 기록(`~/.local/state/seoul-cleanup/runs.jsonl`)에서 실제 삭제(`apply: true`)한 마지막 줄의 시각과 지운 양(`freed_bytes`), 종류별 내역을 보여 준다. | functional | Could | CTX-003 | 오랑이 요청(2026-11-27, 외주가 전달), 3.1절; 원천 변경 2026-11-27(03 답) | active |
+| REQ-033 | 정리 기록 파일이 없거나 `apply: true`인 줄이 없으면, 대시보드는 "아직 실제 정리 없음"을 보여 주고, 읽을 수 없는 줄은 건너뛴다. | functional | Could | CTX-003 | 오랑이 답(2026-11-27, 03 체크포인트, 외주가 전달) | active |
 
 ### 2.4 상태 판정·경고 (CTX-004)
 
@@ -132,6 +132,10 @@
 
 - 판단 `[추론]`: 대시보드는 위 명령으로 마지막 실행의 시각·상태를 읽고, 글에서 "합계 n.nnGB"를 찾아 지운 양으로 보입니다. 글은 에이전트가 쓴 요약이라 형식이 바뀔 수 있으므로 못 찾으면 REQ-033대로 "지운 양 모름"을 보입니다. 글 전체는 화면에 보이지 않습니다(봇 채팅 요약이 섞일 수 있음).
 - 더 정확한 방법(제안, 이 대시보드 범위 밖): seoul-cleanup이 실행마다 작은 JSON 기록(예: `~/.local/state/seoul-cleanup/runs.jsonl`)을 남기면 글을 해석하지 않아도 됩니다. 서버 스크립트를 바꾸는 일이라 제가 하지 않았고, 오랑이에게 제안으로만 남깁니다.
+
+**원천 변경 (2026-11-27, 03단계 체크포인트 때 오랑이 답, 외주가 전달)**: 정리 기록 원천이 위의 자동화 실행 글에서 `~/.local/state/seoul-cleanup/runs.jsonl`(실행마다 JSON 한 줄)로 바뀌었습니다. 오랑이가 전한 필드: `at`(ISO 시각+오프셋), `apply`(실제 삭제 true / 시험 false), `freed_bytes`(시험이면 0), `planned_bytes`, `categories{tmp|scratch|cache|logs|worktrees: {count, bytes}}`, `disk{used, total, free}`, `worktrees_removed[이름]`. "마지막 서버 정리"는 `apply: true`인 마지막 줄을 쓰고, 없으면 "아직 실제 정리 없음"(첫 실제 실행 11/29 04시). 파일이 없거나 깨진 줄은 건너뜁니다.
+
+읽기 확인(2026-11-27 13:35 UTC 무렵): 파일이 있고 1줄(`apply: false`, 시험 실행, `at` 값의 오프셋은 `+0000`처럼 콜론 없는 형태). `categories`에는 그 실행에 해당한 종류만 들어 있었습니다(`tmp`, `cache`, `worktrees`). 위의 자동화 실행 글 해석 방법은 쓰지 않습니다.
 
 ## 4. 빠진 것 점검 (범위 확정용)
 
