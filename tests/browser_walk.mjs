@@ -51,9 +51,10 @@ try {
  await clickHref('#disk');await waitFor("document.querySelector('#view h1')?.textContent==='디스크'");
  const diskApi=await (await fetch(url+'/api/disk')).json();if(diskApi.usage.usedPct!=null){const expected=diskApi.usage.usedPct.toFixed(1)+'%';await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
  // Supply a measured workspace category to verify the approved disclosure and links.
- override={status:200,body:{...diskApi,breakdown:{consistent:true,categories:[{category:'workspace',label:'작업공간',bytes:20,pct:50,measuredAt:null,top:[{label:'시험 프로젝트',path:'~/work',bytes:20,repoId:project.repoId}]}]}}};
+ override={status:200,body:{...diskApi,forecast:{...diskApi.forecast,status:'insufficient_history',historyDays:2},cleanup:{...diskApi.cleanup,lastApplied:null,lastDryRun:{at:new Date().toISOString(),plannedBytes:1_180_000_000}},breakdown:{consistent:true,categories:[{category:'workspace',label:'작업공간',bytes:20,pct:50,measuredAt:null,top:[{label:'시험 프로젝트',path:'~/work',bytes:20,repoId:project.repoId}]},{category:'tmp',label:'임시 파일',bytes:7600000000,pct:23.03,measuredAt:null,top:[]}]}}};
  await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});await evaluate("navigate('/disk')");
  await waitFor("document.querySelector('#view details summary')!==null");
+ await waitFor("document.querySelector('#view').textContent.includes('판단 보류 · 기록 2.0일') && document.querySelector('#view').textContent.includes('23.0%') && document.querySelector('#view').textContent.includes('아직 실제 정리 없음') && document.querySelector('#view').textContent.includes('시험 실행') && document.querySelector('#view').textContent.includes('지울 예정 1.1GB')");
  await evaluate("document.querySelector('#view details summary').click()");
  await waitFor("document.querySelector('#view .brk meter')!==null && document.querySelector('#view details[open]')!==null");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);

@@ -50,7 +50,7 @@ class JobsTests(unittest.TestCase):
     def test_cleanup_dry_run_only(self):
         with tempfile.TemporaryDirectory() as d:
             db=storage.initialize(Path(d)/'db');path=Path(d)/'runs'
-            path.write_text(json.dumps({'at':'2026-11-27T12:00:00+00:00','apply':False,'planned_bytes':1100})+'\n')
+            path.write_text(json.dumps({'at':'2026-11-27T12:00:00+00:00','apply':False,'planned_bytes':1_180_000_000})+'\n')
             jobs.cleanup(db,path)
             self.assertIsNone(db.execute('SELECT * FROM cleanup_run WHERE applied=1').fetchone())
-            self.assertEqual(db.execute('SELECT planned_bytes FROM cleanup_run WHERE applied=0').fetchone()[0],1100);db.close()
+            self.assertEqual(db.execute('SELECT planned_bytes FROM cleanup_run WHERE applied=0').fetchone()[0],1_180_000_000);db.close()

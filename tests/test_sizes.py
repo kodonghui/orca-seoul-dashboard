@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from dashboard.sizes import measure
+from dashboard import sizes, storage
 
 class SizesTests(unittest.TestCase):
     def test_no_follow_and_timeout(self):
@@ -76,3 +77,12 @@ class SizesTests(unittest.TestCase):
                 sizes.prepare(db)
             row=db.execute('SELECT status,bytes FROM folder_size WHERE path=?',(path,)).fetchone()
             self.assertEqual(tuple(row),('pending',None));db.close()
+
+    def test_chat_scratch_is_size_only_unattributed_target(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            with patch('pathlib.Path.home',return_value=Path(d)):
+                rows=list(sizes.targets(db))
+            self.assertIn((str(Path(d)/'.config/orca/chat-scratch'),'unattributed',None,None,None),rows)
+            db.close()

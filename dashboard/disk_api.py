@@ -21,6 +21,8 @@ def disk(db, summary):
     else: forecast={'status':'insufficient_history','historyDays':0,'growthBytesPerDay':None,'eta90At':None,'level':'ok','computedAt':None}
     rows=db.execute('SELECT * FROM folder_size').fetchall(); grouped={k:[] for k in LABELS if k!='other_system'}
     for r in rows:
+        # chat-scratch is already contained in the measured Orca configuration.
+        if r['path']==str(Path.home()/'.config/orca/chat-scratch'): continue
         cat='workspace' if r['category']=='bare_repo' else r['category']
         if cat in grouped: grouped[cat].append(r)
     cats=[]; complete=True; sumbytes=0

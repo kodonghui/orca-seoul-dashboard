@@ -26,3 +26,26 @@ class DiskTests(unittest.TestCase):
             category=next(x for x in result['breakdown']['categories'] if x['category']=='workspace')
             self.assertEqual(category['top'][0]['repoId'],'r')
             self.assertEqual(category['pct'],50);db.close()
+
+    def test_tmp_category_uses_share_of_used_disk(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db')
+            db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_total_bytes,disk_avail_bytes) VALUES (?,?,?,?)',(100,33_000_000_000,90_000_000_000,57_000_000_000))
+            db.execute("INSERT INTO folder_size(path,category,bytes,status) VALUES ('/tmp','tmp',7600000000,'ok')")
+            db.commit();result=disk_api.disk(db,server.summary(db,100))
+            category=next(x for x in result['breakdown']['categories'] if x['category']=='tmp')
+            self.assertAlmostEqual(category['pct'],23.03,places=2);self.assertEqual(category['top'],[]);db.close()
+
+    def test_chat_scratch_not_double_counted_in_disk_breakdown(self):
+        from unittest.mock import patch
+        from dashboard import catalog_api
+        with tempfile.TemporaryDirectory() as d:
+            db=storage.initialize(Path(d)/'db');home=Path(d)
+            db.execute('INSERT INTO host_sample(ts,disk_used_bytes,disk_total_bytes,disk_avail_bytes) VALUES (?,?,?,?)',(100,100,200,100))
+            db.execute("INSERT INTO folder_size(path,category,bytes,status) VALUES (?,'orca_config',30,'ok')",(str(home/'.config/orca'),))
+            db.execute("INSERT INTO folder_size(path,category,bytes,status) VALUES (?,'unattributed',10,'ok')",(str(home/'.config/orca/chat-scratch'),));db.commit()
+            with patch('pathlib.Path.home',return_value=home):
+                disk=disk_api.disk(db,server.summary(db,100));projects=catalog_api.projects(db)
+            categories={x['category']:x['bytes'] for x in disk['breakdown']['categories']}
+            self.assertEqual(categories['orca_config'],30);self.assertIsNone(categories['unattributed'])
+            self.assertEqual(projects['unattributed']['items'][0]['bytes'],10);db.close()

@@ -90,7 +90,7 @@ def targets(db):
         match=next((repo for prefix,repo in prefixes if entry.name==prefix or entry.name.startswith(prefix+'-')),None)
         item=emit(str(entry),'claude_sessions',match)
         if item: yield item
-    for path,category in [(home/'.codex/sessions','codex_sessions'),(home/'.config/orca','orca_config'),(Path('/tmp'),'tmp'),(home/'.local/share/orca/workspaces/item202-standalone','unattributed'),(home/'.local/share/orca/workspaces/item202-history','unattributed')]:
+    for path,category in [(home/'.codex/sessions','codex_sessions'),(home/'.config/orca','orca_config'),(home/'.config/orca/chat-scratch','unattributed'),(Path('/tmp'),'tmp'),(home/'.local/share/orca/workspaces/item202-standalone','unattributed'),(home/'.local/share/orca/workspaces/item202-history','unattributed')]:
         item=emit(str(path),category)
         if item: yield item
 
