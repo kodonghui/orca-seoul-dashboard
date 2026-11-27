@@ -71,3 +71,14 @@ class ContractTests(unittest.TestCase):
             with self.subTest(path=path):
                 r,b=self.request(path);self.assertEqual(r.status,404)
         r,b=self.request('/api/image/w?path=hello.txt');self.assertEqual(r.status,415)
+
+    def test_requests_do_not_change_database(self):
+        import sqlite3
+        def snapshot():
+            db=sqlite3.connect(self.db);result='\n'.join(db.iterdump());db.close();return result
+        before=snapshot()
+        for path in ['/api/summary','/api/metrics?range=1h&group=cpu','/api/usage?range=1h','/api/usage/1?range=1h','/api/disk','/api/alerts','/api/services/failed','/api/projects','/api/projects/r','/api/bots','/api/browse/w?path=','/api/preview/w?path=hello.txt','/api/image/w?path=pic.png','/api/collector']:
+            self.assertEqual(self.request(path)[0].status,200)
+            self.assertEqual(self.request(path,method='POST')[0].status,405)
+            self.assertEqual(self.request(path,host='unknown.invalid')[0].status,421)
+        self.assertEqual(snapshot(),before)
