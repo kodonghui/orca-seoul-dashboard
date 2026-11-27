@@ -1,0 +1,94 @@
+# 서울 서버 대시보드 사이트맵 (07단계 원천)
+# 입력: docs/03-user-flow (FL-001~007), docs/04-functional-spec/spec.md (SPEC), api/openapi.yaml (API)
+# 접근: 모든 화면이 같음 — "허용 기기 3대(Tailscale)". 로그인 없음(SPEC-040, SPEC-041).
+# 내비게이션: 휴대폰은 아래 탭 5개(상태·자원·디스크·프로젝트·경고), 노트북은 왼쪽 메뉴 같은 5개. 나머지는 하위 화면.
+# without a screen: TERM-006, TERM-008, TERM-013, TERM-014, TERM-015, TERM-017, TERM-018, TERM-026, TERM-030, TERM-031, TERM-034, TERM-035
+- id: SCR-001
+  name: 상태
+  path: /
+  access: 허용 기기 3대
+  status: active
+  nav: tab
+  flows: [FL-001]
+  api: [API-001]
+  terms: [CTX-004, TERM-033, TERM-028, TERM-021, TERM-022, TERM-024, TERM-025]
+  children:
+    - id: SCR-002
+      name: 자원
+      path: /resources
+      access: 허용 기기 3대
+      status: active
+      nav: tab
+      flows: [FL-003]
+      api: [API-002, API-003]
+      terms: [CTX-003, TERM-016, TERM-004, TERM-019, TERM-020]
+      children:
+        - id: SCR-003
+          name: 자원 상세
+          path: /resources/:bucketId
+          access: 허용 기기 3대
+          status: active
+          flows: [FL-003]
+          api: [API-004]
+          terms: [CTX-003, TERM-004, TERM-019]
+    - id: SCR-004
+      name: 디스크
+      path: /disk
+      access: 허용 기기 3대
+      status: active
+      nav: tab
+      flows: [FL-002]
+      api: [API-005]
+      terms: [CTX-004, TERM-032, CTX-003, TERM-009]
+    - id: SCR-005
+      name: 프로젝트
+      path: /projects
+      access: 허용 기기 3대
+      status: active
+      nav: tab
+      flows: [FL-004, FL-002]
+      api: [API-008, API-010]
+      terms: [CTX-001, TERM-001, TERM-002, TERM-005, TERM-009]
+      children:
+        - id: SCR-006
+          name: 프로젝트 풋프린트
+          path: /projects/:repoId
+          access: 허용 기기 3대
+          status: active
+          flows: [FL-004]
+          api: [API-009]
+          terms: [CTX-001, TERM-005, TERM-003, TERM-007]
+        - id: SCR-007
+          name: 폴더 보기
+          path: /browse/:rootId
+          access: 허용 기기 3대
+          status: active
+          flows: [FL-005, FL-004]
+          api: [API-011]
+          terms: [CTX-002, TERM-010, TERM-011]
+          children:
+            - id: SCR-008
+              name: 파일 미리보기
+              path: /file/:rootId
+              access: 허용 기기 3대
+              status: active
+              flows: [FL-005]
+              api: [API-012, API-013]
+              terms: [CTX-002, TERM-012]
+    - id: SCR-009
+      name: 경고
+      path: /alerts
+      access: 허용 기기 3대
+      status: active
+      nav: tab
+      flows: [FL-006, FL-001]
+      api: [API-006, API-007]
+      terms: [CTX-004, TERM-028, TERM-029, TERM-027]
+    - id: SCR-010
+      name: 수집기 상태
+      path: /collector
+      access: 허용 기기 3대
+      status: active
+      flows: [FL-007, FL-001]
+      api: [API-014]
+      terms: [CTX-003, TERM-036]

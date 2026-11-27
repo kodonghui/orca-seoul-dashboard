@@ -1,0 +1,61 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "서울 서버 대시보드 밝은 모드: 상태 알약과 그래프 색(09단계, 기본 바탕에 없는 것만). 확정 2026-11-27: 사용자님 방향 선택 \"A 카드: 지금 값과 최근 흐름 (추천)\"(항목 #223). 바꾸려면 사용자님 결정이 필요합니다.",
+  "dash": {
+    "$type": "color",
+    "status": {
+      "ok": {
+        "bg": {
+          "$value": "{green.20}"
+        },
+        "fg": {
+          "$value": "{green.80}"
+        }
+      },
+      "warning": {
+        "bg": {
+          "$value": "{yellow.20}"
+        },
+        "fg": {
+          "$value": "{gray.100}"
+        }
+      },
+      "critical": {
+        "bg": {
+          "$value": "{red.60}"
+        },
+        "fg": {
+          "$value": "{white}"
+        }
+      },
+      "unknown": {
+        "bg": {
+          "$value": "{gray.20}"
+        },
+        "fg": {
+          "$value": "{gray.100}"
+        }
+      }
+    },
+    "chart": {
+      "line": {
+        "$value": "{blue.60}"
+      },
+      "line-2": {
+        "$value": "{purple.60}"
+      },
+      "threshold-warning": {
+        "$value": "{orange.60}"
+      },
+      "threshold-critical": {
+        "$value": "{red.60}"
+      },
+      "gap": {
+        "$value": "{gray.20}"
+      },
+      "grid": {
+        "$value": "{gray.20}"
+      }
+    }
+  }
+}

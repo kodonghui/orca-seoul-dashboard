@@ -1,0 +1,1160 @@
+openapi: 3.1.0
+info:
+  title: 서울 서버 대시보드 API
+  version: 0.1.0
+  description: |
+    읽기 전용 대시보드 API (06단계 계약). 입력: docs/04-functional-spec/spec.md (SPEC), db/schema.sql (TBL).
+    - 모든 operation은 GET입니다. 다른 메서드는 405 `method_not_allowed`와 `Allow: GET, HEAD`를 받습니다 (SPEC-032).
+    - 로그인이 없습니다. 접근은 네트워크(100.106.175.110:8790 바인딩, nftables 허용 3대)와 Host 이름 확인(421)으로만 통제합니다 (SPEC-040, SPEC-041).
+      그래서 401과 403은 어느 operation에도 없습니다.
+    - 시각은 UTC ISO 8601 문자열(`2026-11-27T13:06:00Z`), 크기는 바이트 정수, CPU는 vCPU 1개 = 100.
+    - 홈 경로는 `~`로 줄여 보냅니다 (REQ-070).
+    - 입력 오류는 400 하나로 씁니다(422를 쓰지 않음).
+servers:
+  - url: http://orca-seoul.tail59da22.ts.net:8790
+    description: Tailscale 안 주소 (허용 기기만)
+security: []
+x-corthex:
+  decisions:
+    - "DEC-06-1: 없는 경로·제외 경로·루트 밖 경로는 모두 같은 404 path_unavailable (있는지 알리지 않음, SPEC-030)"
+    - "DEC-06-2: 미리보기 상한 초과·바이너리는 오류가 아니라 200 kind=none과 reason (SPEC-031)"
+    - "DEC-06-3: 수집기가 멈춘 상태(오래된 표본)는 오류가 아니라 200 status=unknown과 stale 정보 (SPEC-001)"
+    - "DEC-06-4: DB가 아직 없거나 열 수 없으면 503 data_not_ready (설치 직후)"
+    - "DEC-06-5: 입력 검증 오류는 400 invalid_param 하나"
+
+paths:
+  /api/summary:
+    get:
+      operationId: getSummary
+      summary: 상태 요약과 현재값 카드
+      x-corthex:
+        id: API-001
+        spec: [SPEC-001, SPEC-002, SPEC-005, SPEC-019]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음(네트워크 통제)
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 상태 요약
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Summary"}
+              examples:
+                ok:
+                  summary: 괜찮음
+                  value:
+                    status: ok
+                    reasons: []
+                    moreReasons: 0
+                    asOf: "2026-11-27T13:06:00Z"
+                    staleMinutes: 0
+                    cards:
+                      cpu: {busyPct: 12.4, stealPct: 0.2, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                      memory: {availableBytes: 19740000000, totalBytes: 25199000000, availablePct: 78.3, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                      disk: {usedPct: 37.0, availBytes: 61203283968, totalBytes: 96636764160, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                      load: {load1: 4.28, load5: 3.70, load15: 4.45, cores: 6, measuredAt: "2026-11-27T13:06:00Z"}
+                      pressure: {cpuSomeAvg60: 4.13, memSomeAvg60: 0.0, ioSomeAvg60: 0.0, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                    openAlerts: []
+                warning:
+                  summary: 주의, 경고 1개
+                  value:
+                    status: warning
+                    reasons: [{alertId: 12, ruleId: disk_used_pct, name: "디스크 사용률", level: warning}]
+                    moreReasons: 0
+                    asOf: "2026-11-27T13:06:00Z"
+                    staleMinutes: 0
+                    cards:
+                      cpu: {busyPct: 12.4, stealPct: 0.2, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                      memory: {availableBytes: 19740000000, totalBytes: 25199000000, availablePct: 78.3, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                      disk: {usedPct: 82.1, availBytes: 17280000000, totalBytes: 96636764160, level: warning, measuredAt: "2026-11-27T13:06:00Z"}
+                      load: {load1: 1.2, load5: 1.0, load15: 0.9, cores: 6, measuredAt: "2026-11-27T13:06:00Z"}
+                      pressure: {cpuSomeAvg60: 4.13, memSomeAvg60: 0.0, ioSomeAvg60: 0.0, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                    openAlerts:
+                      - {alertId: 12, ruleId: disk_used_pct, name: "디스크 사용률", level: warning, openedAt: "2026-11-27T12:50:00Z", lastValue: 82.1, threshold: 80, unit: pct}
+                stale:
+                  summary: 수집기가 멈춤(확인 불가)
+                  value:
+                    status: unknown
+                    reasons: []
+                    moreReasons: 0
+                    unknownReason: collector_stale
+                    asOf: "2026-11-27T13:02:00Z"
+                    staleMinutes: 4
+                    cards:
+                      cpu: {busyPct: 12.4, stealPct: 0.2, level: ok, measuredAt: "2026-11-27T13:02:00Z"}
+                      memory: {availableBytes: 19740000000, totalBytes: 25199000000, availablePct: 78.3, level: ok, measuredAt: "2026-11-27T13:02:00Z"}
+                      disk: {usedPct: 37.0, availBytes: 61203283968, totalBytes: 96636764160, level: ok, measuredAt: "2026-11-27T13:02:00Z"}
+                      load: {load1: 4.28, load5: 3.70, load15: 4.45, cores: 6, measuredAt: "2026-11-27T13:02:00Z"}
+                      pressure: {cpuSomeAvg60: 4.13, memSomeAvg60: 0.0, ioSomeAvg60: 0.0, level: ok, measuredAt: "2026-11-27T13:02:00Z"}
+                    openAlerts: []
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/metrics:
+    get:
+      operationId: getHostMetrics
+      summary: 호스트 추이
+      x-corthex:
+        id: API-002
+        spec: [SPEC-013, SPEC-010, SPEC-016]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      parameters:
+        - {$ref: "#/components/parameters/Range"}
+        - name: group
+          in: query
+          required: true
+          description: 지표 그룹
+          schema: {type: string, enum: [cpu, memory, disk, psi, load, network]}
+      responses:
+        "200":
+          description: 시계열. 빈 구간은 null 점 (SPEC-013, REQ-027)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Series"}
+              examples:
+                cpu-1h:
+                  value:
+                    range: 1h
+                    group: cpu
+                    resolution: 1m
+                    aggregate: raw
+                    historyStart: "2026-11-20T00:00:00Z"
+                    points: 3
+                    series:
+                      - {key: busy, label: "CPU 사용률", unit: pct, t: ["2026-11-27T13:04:00Z", "2026-11-27T13:05:00Z", "2026-11-27T13:06:00Z"], v: [11.2, null, 12.4]}
+                      - {key: steal, label: "steal", unit: pct, t: ["2026-11-27T13:04:00Z", "2026-11-27T13:05:00Z", "2026-11-27T13:06:00Z"], v: [0.1, null, 0.2]}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/usage:
+    get:
+      operationId: listUsage
+      summary: 작업공간별 자원 순위
+      x-corthex:
+        id: API-003
+        spec: [SPEC-014, SPEC-011]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      parameters:
+        - name: range
+          in: query
+          required: true
+          schema: {type: string, enum: [1h, 24h, 7d]}
+        - name: sort
+          in: query
+          required: false
+          schema: {type: string, enum: [cpu, memory], default: cpu}
+      responses:
+        "200":
+          description: 순위. 빈 목록이면 표본이 아직 없음
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UsageList"}
+              examples:
+                ranking:
+                  value:
+                    range: 1h
+                    sort: cpu
+                    asOf: "2026-11-27T13:06:00Z"
+                    rssNote: "작업공간별 메모리는 프로세스 RSS 합이라 공유 메모리 때문에 합이 서버 사용량보다 클 수 있습니다"
+                    items:
+                      - {bucketId: 3, kind: workspace, label: "실장님 (봇 홈)", projectName: null, botName: "실장님", cpuPctAvg: 40.2, rssBytesAvg: 1210000000, rssBytesMax: 1480000000, removedAt: null}
+                      - {bucketId: 1, kind: orca_common, label: "Orca 공통", projectName: null, botName: null, cpuPctAvg: 8.1, rssBytesAvg: 640000000, rssBytesMax: 700000000, removedAt: null}
+                      - {bucketId: 2, kind: collector, label: "수집기", projectName: null, botName: null, cpuPctAvg: 0.6, rssBytesAvg: 48000000, rssBytesMax: 52000000, removedAt: null}
+                empty:
+                  value: {range: 1h, sort: cpu, asOf: null, rssNote: "작업공간별 메모리는 프로세스 RSS 합이라 공유 메모리 때문에 합이 서버 사용량보다 클 수 있습니다", items: []}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/usage/{bucketId}:
+    get:
+      operationId: getBucketUsage
+      summary: 버킷 하나의 추이
+      x-corthex:
+        id: API-004
+        spec: [SPEC-014]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "409": 읽기 전용
+      parameters:
+        - name: bucketId
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 2147483647}
+        - {$ref: "#/components/parameters/Range"}
+      responses:
+        "200":
+          description: 버킷 정보와 CPU·RSS 계열
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BucketUsage"}
+              examples:
+                bot:
+                  value:
+                    bucket: {bucketId: 3, kind: workspace, label: "실장님 (봇 홈)", projectName: null, botName: "실장님", path: "~/.orca/bots/bot-3", removedAt: null}
+                    range: 24h
+                    resolution: 1m
+                    series:
+                      - {key: cpu, label: "CPU", unit: pct, t: ["2026-11-27T13:05:00Z", "2026-11-27T13:06:00Z"], v: [38.0, 40.2]}
+                      - {key: rss, label: "메모리(RSS 합)", unit: bytes, t: ["2026-11-27T13:05:00Z", "2026-11-27T13:06:00Z"], v: [1200000000, 1210000000]}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/disk:
+    get:
+      operationId: getDisk
+      summary: 디스크 현재값, 소진 예상, 무엇이 쓰나, 마지막 서버 정리
+      x-corthex:
+        id: API-005
+        spec: [SPEC-007, SPEC-008, SPEC-018, SPEC-015]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 디스크 화면 데이터
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Disk"}
+              examples:
+                normal:
+                  value:
+                    usage: {usedBytes: 35433480192, totalBytes: 96636764160, availBytes: 61203283968, usedPct: 37.0, inodeUsedPct: 4.0, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                    forecast: {status: ok, historyDays: 7.0, growthBytesPerDay: 1073741824, eta90At: "2027-01-28T00:00:00Z", level: ok, computedAt: "2026-11-27T13:05:00Z"}
+                    breakdown:
+                      consistent: true
+                      categories:
+                        - {category: workspace, label: "작업공간", bytes: 16750372454, pct: 47.3, measuredAt: "2026-11-27T12:40:00Z", top: [{label: "hackathon", path: "~/.local/share/orca/workspaces/item202-hackathon", bytes: 3650722201}]}
+                        - {category: tmp, label: "/tmp", bytes: 8160437862, pct: 23.0, measuredAt: "2026-11-27T12:45:00Z", top: []}
+                        - {category: other_system, label: "그 밖의 시스템", bytes: 4000000000, pct: 11.3, measuredAt: null, top: []}
+                    cleanup:
+                      lastApplied: null
+                      lastDryRun: {at: "2026-11-27T13:14:35Z", plannedBytes: 1189626532}
+                      schedule: "이틀마다 04:00 KST"
+                insufficient:
+                  value:
+                    usage: {usedBytes: 35433480192, totalBytes: 96636764160, availBytes: 61203283968, usedPct: 37.0, inodeUsedPct: 4.0, level: ok, measuredAt: "2026-11-27T13:06:00Z"}
+                    forecast: {status: insufficient_history, historyDays: 0.2, growthBytesPerDay: null, eta90At: null, level: ok, computedAt: "2026-11-27T13:05:00Z"}
+                    breakdown: {consistent: false, categories: []}
+                    cleanup:
+                      lastApplied:
+                        at: "2026-11-29T04:00:12+09:00"
+                        freedBytes: 2147483648
+                        categories: {tmp: {count: 412, bytes: 1610612736}, cache: {count: 2, bytes: 536870912}}
+                        worktreesRemovedCount: 1
+                      lastDryRun: null
+                      schedule: "이틀마다 04:00 KST"
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/alerts:
+    get:
+      operationId: listAlerts
+      summary: 열린 경고와 지난 90일 이력
+      x-corthex:
+        id: API-006
+        spec: [SPEC-006, SPEC-003, SPEC-004, SPEC-005]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema: {type: string, enum: [open, all], default: all}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        "200":
+          description: 경고 목록(최근 것부터)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AlertList"}
+              examples:
+                history:
+                  value:
+                    open: []
+                    closed:
+                      - {alertId: 9, ruleId: mem_available_pct, name: "가용 메모리", level: critical, openedAt: "2026-11-25T02:10:00Z", resolvedAt: "2026-11-25T02:41:00Z", peakValue: 6.2, threshold: 8, unit: pct, detail: null}
+                    total: 1
+                none:
+                  value: {open: [], closed: [], total: 0}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/services/failed:
+    get:
+      operationId: listFailedServices
+      summary: 실패한 systemd 서비스
+      x-corthex:
+        id: API-007
+        spec: [SPEC-017]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 실패 서비스 목록과 확인 시각
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FailedServices"}
+              examples:
+                one:
+                  value: {checkedAt: "2026-11-27T13:05:00Z", items: [{scope: system, unit: "workspace-index-final-221.service", failedSince: "2026-11-27T09:12:00Z"}]}
+                none:
+                  value: {checkedAt: "2026-11-27T13:05:00Z", items: []}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: 프로젝트 목록(풋프린트 크기순)과 귀속 불명 그룹
+      x-corthex:
+        id: API-008
+        spec: [SPEC-021, SPEC-020]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 프로젝트 목록
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectList"}
+              examples:
+                list:
+                  value:
+                    catalogAsOf: "2026-11-27T13:05:00Z"
+                    items:
+                      - {repoId: "a1b2", name: "hackathon", footprintBytes: 3650722201, workspaceCount: 4, archivedCount: 1, newestChangeAt: "2026-11-27T12:58:00Z", measuredAt: "2026-11-27T12:40:00Z", botNames: ["해커톤"]}
+                    unattributed: {bytes: 3046000000, items: [{label: "item202-standalone", path: "~/.local/share/orca/workspaces/item202-standalone", bytes: 2254857830, status: ok}, {label: "Codex 세션 기록", path: "~/.codex/sessions", bytes: 715128832, status: ok}]}
+                empty:
+                  value: {catalogAsOf: null, items: [], unattributed: {bytes: 0, items: []}}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/projects/{repoId}:
+    get:
+      operationId: getProjectFootprint
+      summary: 프로젝트 하나의 풋프린트
+      x-corthex:
+        id: API-009
+        spec: [SPEC-021, SPEC-022]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "409": 읽기 전용
+      parameters:
+        - {$ref: "#/components/parameters/RepoId"}
+      responses:
+        "200":
+          description: 풋프린트 경로 목록
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectFootprint"}
+              examples:
+                footprint:
+                  value:
+                    project: {repoId: "a1b2", name: "marong2", removedAt: null}
+                    footprintBytes: 101000000
+                    bots: [{botId: "b-marong", name: "마롱이"}]
+                    paths:
+                      - {kind: workspace, label: "main", path: "~/.local/share/orca/workspaces/item202-marong/x/marong2", workspaceId: "w1", archived: false, bytes: 60000000, newestChangeAt: "2026-11-27T10:00:00Z", status: ok, measuredAt: "2026-11-27T12:40:00Z"}
+                      - {kind: bare_repo, label: "repository.git", path: "~/.local/share/orca/workspaces/item202-marong/x/repository.git", workspaceId: null, archived: false, bytes: 30000000, newestChangeAt: "2026-11-27T09:00:00Z", status: ok, measuredAt: "2026-11-27T12:40:00Z"}
+                      - {kind: claude_sessions, label: "Claude 세션 기록", path: "~/.claude/projects/-home-orca-.local-share-orca-workspaces-item202-marong-x-marong2", workspaceId: null, archived: false, bytes: 11000000, newestChangeAt: "2026-11-27T10:00:00Z", status: ok, measuredAt: "2026-11-27T12:40:00Z"}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/bots:
+    get:
+      operationId: listBots
+      summary: 봇 목록과 연결 프로젝트
+      x-corthex:
+        id: API-010
+        spec: [SPEC-022]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 봇 목록
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BotList"}
+              examples:
+                list:
+                  value:
+                    catalogAsOf: "2026-11-27T13:05:00Z"
+                    items:
+                      - {botId: "b-3", name: "실장님", homePath: "~/.orca/bots/bot-3", homeWorkspaceId: "folder:1", homeBytes: 885000000, newestChangeAt: "2026-11-27T13:00:00Z", linkedProject: {repoId: "s1", name: "siljang.ai"}, cpuPctAvg1h: 40.2, rssBytesAvg1h: 1210000000}
+                      - {botId: "b-8", name: "외주가", homePath: "~/.orca/bots/bot-8", homeWorkspaceId: "folder:8", homeBytes: 24000000, newestChangeAt: "2026-11-27T13:01:00Z", linkedProject: null, cpuPctAvg1h: 3.0, rssBytesAvg1h: 350000000}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/browse/{rootId}:
+    get:
+      operationId: browseFolder
+      summary: 열람 루트 안 폴더 목록
+      x-corthex:
+        id: API-011
+        spec: [SPEC-030]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명. 루트 밖·제외 경로는 403이 아니라 404 path_unavailable (DEC-06-1)
+          "409": 읽기 전용
+      parameters:
+        - {$ref: "#/components/parameters/RootId"}
+        - {$ref: "#/components/parameters/RelPath"}
+      responses:
+        "200":
+          description: 폴더 항목(폴더 먼저, 이름순, 제외 목록 뺌)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FolderListing"}
+              examples:
+                folder:
+                  value:
+                    root: {rootId: "w1", label: "marong2 · main", path: "~/.local/share/orca/workspaces/item202-marong/x/marong2"}
+                    relPath: "docs"
+                    truncated: false
+                    entries:
+                      - {name: "01-domain", type: dir, bytes: 52000, sizeStatus: ok, measuredAt: "2026-11-27T12:40:00Z", modifiedAt: "2026-11-27T09:00:00Z"}
+                      - {name: "README.md", type: file, bytes: 2048, sizeStatus: ok, measuredAt: null, modifiedAt: "2026-11-26T22:10:00Z"}
+                      - {name: "shared", type: link, bytes: null, sizeStatus: pending, measuredAt: null, modifiedAt: "2026-11-20T01:00:00Z"}
+                empty:
+                  value: {root: {rootId: "w1", label: "marong2 · main", path: "~/.local/share/orca/workspaces/item202-marong/x/marong2"}, relPath: "tmp", truncated: false, entries: []}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "404": {$ref: "#/components/responses/PathUnavailable"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/preview/{rootId}:
+    get:
+      operationId: previewFile
+      summary: 파일 미리보기(텍스트 내용 또는 이미지 주소)
+      x-corthex:
+        id: API-012
+        spec: [SPEC-031]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명. 제외·루트 밖은 404 (DEC-06-1)
+          "409": 읽기 전용
+      parameters:
+        - {$ref: "#/components/parameters/RootId"}
+        - {$ref: "#/components/parameters/RelPathRequired"}
+      responses:
+        "200":
+          description: kind=text면 내용, image면 API-013 주소, none이면 이유만 (DEC-06-2)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Preview"}
+              examples:
+                text:
+                  value: {name: "README.md", relPath: "README.md", bytes: 31, modifiedAt: "2026-11-26T22:10:00Z", kind: text, text: "# marong2\n\n읽기 전용 미리보기\n", imageUrl: null, reason: null}
+                image:
+                  value: {name: "logo.png", relPath: "assets/logo.png", bytes: 20480, modifiedAt: "2026-11-20T01:00:00Z", kind: image, text: null, imageUrl: "/api/image/w1?path=assets%2Flogo.png", reason: null}
+                too-large:
+                  value: {name: "app.log", relPath: "logs/app.log", bytes: 2097152, modifiedAt: "2026-11-27T13:00:00Z", kind: none, text: null, imageUrl: null, reason: too_large}
+                binary:
+                  value: {name: "data.sqlite", relPath: "data.sqlite", bytes: 40960, modifiedAt: "2026-11-27T13:00:00Z", kind: none, text: null, imageUrl: null, reason: binary}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "404": {$ref: "#/components/responses/PathUnavailable"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/image/{rootId}:
+    get:
+      operationId: getImage
+      summary: 이미지 파일 바이트 (img 태그 전용)
+      description: |
+        1MB 이하 png·jpeg·gif·webp·svg만. 응답 헤더 `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`,
+        `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'` (SVG 안 스크립트가 돌지 않게, SPEC-031).
+      x-corthex:
+        id: API-013
+        spec: [SPEC-031]
+        omit:
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명. 제외·루트 밖은 404 (DEC-06-1)
+          "409": 읽기 전용
+      parameters:
+        - {$ref: "#/components/parameters/RootId"}
+        - {$ref: "#/components/parameters/RelPathRequired"}
+      responses:
+        "200":
+          description: 이미지
+          content:
+            image/png:
+              schema: {type: string, contentMediaType: image/png}
+              examples:
+                png: {value: "(png bytes)"}
+            image/jpeg:
+              schema: {type: string, contentMediaType: image/jpeg}
+              examples:
+                jpeg: {value: "(jpeg bytes)"}
+            image/gif:
+              schema: {type: string, contentMediaType: image/gif}
+              examples:
+                gif: {value: "(gif bytes)"}
+            image/webp:
+              schema: {type: string, contentMediaType: image/webp}
+              examples:
+                webp: {value: "(webp bytes)"}
+            image/svg+xml:
+              schema: {type: string, contentMediaType: image/svg+xml}
+              examples:
+                svg: {value: "<svg xmlns='http://www.w3.org/2000/svg'/>"}
+        "400": {$ref: "#/components/responses/BadParam"}
+        "404": {$ref: "#/components/responses/PathUnavailable"}
+        "415":
+          description: 이미지가 아니거나 1MB 초과(미리보기 응답이 kind=image가 아닌데 직접 부름)
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+              examples:
+                not-image:
+                  value: {title: "이미지로 보일 수 없는 파일입니다", status: 415, code: not_previewable, traceId: "6c2f0d1e9a8b7c6d"}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+  /api/collector:
+    get:
+      operationId: getCollectorStatus
+      summary: 수집 작업 상태와 수집기 자신의 자원
+      x-corthex:
+        id: API-014
+        spec: [SPEC-019]
+        omit:
+          "400": 입력이 없음
+          "401": 로그인 없음
+          "403": 보는 사람이 한 명
+          "404": 경로에 ID가 없음
+          "409": 읽기 전용
+      responses:
+        "200":
+          description: 작업별 상태
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CollectorStatus"}
+              examples:
+                ok:
+                  value:
+                    self: {cpuPctAvg1h: 0.6, rssBytes: 48000000}
+                    jobs:
+                      - {job: host, lastOkAt: "2026-11-27T13:06:00Z", lastErrorCode: null, lastErrorAt: null, lastDurationMs: 40}
+                      - {job: catalog, lastOkAt: "2026-11-27T13:00:00Z", lastErrorCode: orca_cli_failed, lastErrorAt: "2026-11-27T13:05:00Z", lastDurationMs: 30000}
+        "421": {$ref: "#/components/responses/Misdirected"}
+        "503": {$ref: "#/components/responses/NotReady"}
+        default: {$ref: "#/components/responses/ServerError"}
+
+components:
+  x-corthex:
+    errors:
+      invalid_param: {status: 400, meaning: "입력 값이 정해진 범위·형식 밖", message: "요청 값이 올바르지 않습니다", client: "기본값으로 다시 부르고 화면은 그대로 둠"}
+      not_found: {status: 404, meaning: "버킷·프로젝트가 없음(사라진 지 오래되어 지워짐 포함)", message: "이 항목은 더 이상 없습니다", client: "목록으로 가는 링크"}
+      path_unavailable: {status: 404, meaning: "경로가 없거나, 제외 목록에 맞거나, 열람 루트 밖 (구분하지 않음)", message: "열 수 없는 경로입니다", client: "상위 폴더로 가는 링크"}
+      not_previewable: {status: 415, meaning: "이미지로 보일 수 없는 파일", message: "이미지로 보일 수 없는 파일입니다", client: "미리보기 화면의 이름·크기만 보임"}
+      method_not_allowed: {status: 405, meaning: "GET·HEAD가 아닌 요청 (읽기 전용)", message: "이 대시보드는 읽기 전용입니다", client: "화면에서 일어나지 않음"}
+      misdirected_host: {status: 421, meaning: "Host 이름이 허용 이름이 아님 (DNS rebinding 막기)", message: "이 주소로는 열 수 없습니다", client: "허용 주소로 다시 열기 안내"}
+      data_not_ready: {status: 503, meaning: "DB가 아직 없거나 잠겨 열 수 없음", message: "데이터를 준비하는 중입니다", client: "10초 뒤 다시 시도"}
+      internal: {status: 500, meaning: "예상하지 못한 서버 오류", message: "문제가 생겼습니다. 다시 시도해 주세요", client: "다시 시도 버튼과 traceId 보임"}
+
+  parameters:
+    Range:
+      name: range
+      in: query
+      required: true
+      description: "1h·24h는 1분 값, 7d·14d는 10분 평균, 90d는 1시간 집계 (SPEC-013)"
+      schema: {type: string, enum: [1h, 24h, 7d, 14d, 90d]}
+    RepoId:
+      name: repoId
+      in: path
+      required: true
+      schema: {type: string, minLength: 1, maxLength: 128, pattern: "^[A-Za-z0-9:._-]+$"}
+    RootId:
+      name: rootId
+      in: path
+      required: true
+      description: 열람 루트 = 작업공간 ID (워크트리 또는 봇 홈 folder 작업공간). TBL-003 workspace_id
+      schema: {type: string, minLength: 1, maxLength: 200, pattern: "^[A-Za-z0-9:._-]+$"}
+    RelPath:
+      name: path
+      in: query
+      required: false
+      description: 루트 안 상대 경로. 빈 값이면 루트. `..` 조각, NUL, 앞의 `/`는 400
+      schema: {type: string, maxLength: 4096, default: "", pattern: "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\x00]*$"}
+    RelPathRequired:
+      name: path
+      in: query
+      required: true
+      description: 루트 안 파일 상대 경로
+      schema: {type: string, minLength: 1, maxLength: 4096, pattern: "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\x00]*$"}
+
+  responses:
+    BadParam:
+      description: 입력 오류
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            bad-range:
+              value: {title: "요청 값이 올바르지 않습니다", status: 400, code: invalid_param, detail: "range", traceId: "0af7651916cd43dd"}
+            dotdot:
+              value: {title: "요청 값이 올바르지 않습니다", status: 400, code: invalid_param, detail: "path", traceId: "1b2c3d4e5f607182"}
+    NotFound:
+      description: 대상 없음
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            gone:
+              value: {title: "이 항목은 더 이상 없습니다", status: 404, code: not_found, traceId: "4bf92f3577b34da6"}
+    PathUnavailable:
+      description: 없는 경로, 제외 경로, 열람 루트 밖 경로를 구분하지 않음 (DEC-06-1)
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            unavailable:
+              value: {title: "열 수 없는 경로입니다", status: 404, code: path_unavailable, traceId: "00f067aa0ba902b7"}
+    Misdirected:
+      description: Host 이름이 허용 이름이 아님 (SPEC-041)
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            other-host:
+              value: {title: "이 주소로는 열 수 없습니다", status: 421, code: misdirected_host, traceId: "53995c3f42cd8ad8"}
+    NotReady:
+      description: DB가 아직 없거나 열 수 없음 (DEC-06-4)
+      headers:
+        Retry-After: {schema: {type: integer, minimum: 1, maximum: 60}}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            starting:
+              value: {title: "데이터를 준비하는 중입니다", status: 503, code: data_not_ready, traceId: "7d1a2b3c4d5e6f70"}
+    ServerError:
+      description: 그 밖의 오류
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            server-error:
+              value: {title: "문제가 생겼습니다. 다시 시도해 주세요", status: 500, code: internal, traceId: "a3ce929d0e0e4736"}
+
+  schemas:
+    Problem:
+      type: object
+      required: [title, status, code, traceId]
+      additionalProperties: false
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string, maxLength: 200}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail:
+          type: string
+          description: 입력 오류면 잘못된 매개변수 이름만(값·내부 메시지 없음)
+          enum: [range, group, sort, state, limit, bucketId, repoId, rootId, path]
+        instance: {type: string, format: uri-reference}
+        code: {type: string, enum: [invalid_param, not_found, path_unavailable, not_previewable, method_not_allowed, misdirected_host, data_not_ready, internal]}
+        traceId: {type: string, pattern: "^[0-9a-f]{16}$"}
+
+    Level: {type: string, enum: [ok, warning, critical]}
+    Time: {type: string, format: date-time}
+    NullableTime: {type: [string, "null"], format: date-time}
+
+    Summary:
+      type: object
+      required: [status, reasons, moreReasons, asOf, staleMinutes, cards, openAlerts]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [ok, warning, critical, unknown], description: "unknown = 확인 불가 (REQ-067)"}
+        unknownReason: {type: string, enum: [collector_stale, no_samples]}
+        reasons:
+          type: array
+          maxItems: 3
+          items: {$ref: "#/components/schemas/AlertRef"}
+        moreReasons: {type: integer, minimum: 0}
+        asOf: {$ref: "#/components/schemas/NullableTime"}
+        staleMinutes: {type: integer, minimum: 0}
+        cards:
+          type: object
+          required: [cpu, memory, disk, load, pressure]
+          additionalProperties: false
+          properties:
+            cpu:
+              type: object
+              required: [busyPct, stealPct, level, measuredAt]
+              properties:
+                busyPct: {type: [number, "null"], minimum: 0, maximum: 100}
+                stealPct: {type: [number, "null"], minimum: 0, maximum: 100}
+                level: {$ref: "#/components/schemas/Level"}
+                measuredAt: {$ref: "#/components/schemas/NullableTime"}
+            memory:
+              type: object
+              required: [availableBytes, totalBytes, availablePct, level, measuredAt]
+              properties:
+                availableBytes: {type: [integer, "null"], minimum: 0}
+                totalBytes: {type: [integer, "null"], minimum: 0}
+                availablePct: {type: [number, "null"], minimum: 0, maximum: 100}
+                level: {$ref: "#/components/schemas/Level"}
+                measuredAt: {$ref: "#/components/schemas/NullableTime"}
+            disk:
+              type: object
+              required: [usedPct, availBytes, totalBytes, level, measuredAt]
+              properties:
+                usedPct: {type: [number, "null"], minimum: 0, maximum: 100}
+                availBytes: {type: [integer, "null"], minimum: 0}
+                totalBytes: {type: [integer, "null"], minimum: 0}
+                level: {$ref: "#/components/schemas/Level"}
+                measuredAt: {$ref: "#/components/schemas/NullableTime"}
+            load:
+              type: object
+              required: [load1, load5, load15, cores, measuredAt]
+              properties:
+                load1: {type: [number, "null"], minimum: 0}
+                load5: {type: [number, "null"], minimum: 0}
+                load15: {type: [number, "null"], minimum: 0}
+                cores: {type: integer, minimum: 1}
+                measuredAt: {$ref: "#/components/schemas/NullableTime"}
+            pressure:
+              type: object
+              required: [cpuSomeAvg60, memSomeAvg60, ioSomeAvg60, level, measuredAt]
+              properties:
+                cpuSomeAvg60: {type: [number, "null"], minimum: 0, maximum: 100}
+                memSomeAvg60: {type: [number, "null"], minimum: 0, maximum: 100}
+                ioSomeAvg60: {type: [number, "null"], minimum: 0, maximum: 100}
+                level: {$ref: "#/components/schemas/Level"}
+                measuredAt: {$ref: "#/components/schemas/NullableTime"}
+        openAlerts:
+          type: array
+          items: {$ref: "#/components/schemas/OpenAlert"}
+
+    AlertRef:
+      type: object
+      required: [alertId, ruleId, name, level]
+      properties:
+        alertId: {type: integer, minimum: 1}
+        ruleId: {type: string, maxLength: 64}
+        name: {type: string, maxLength: 100}
+        level: {type: string, enum: [warning, critical]}
+
+    OpenAlert:
+      type: object
+      required: [alertId, ruleId, name, level, openedAt, lastValue, threshold, unit]
+      properties:
+        alertId: {type: integer, minimum: 1}
+        ruleId: {type: string, maxLength: 64}
+        name: {type: string, maxLength: 100}
+        level: {type: string, enum: [warning, critical]}
+        openedAt: {$ref: "#/components/schemas/Time"}
+        lastValue: {type: number}
+        threshold: {type: number}
+        unit: {type: string, enum: [pct, count, days]}
+        detail: {type: [string, "null"], maxLength: 200}
+
+    ClosedAlert:
+      type: object
+      required: [alertId, ruleId, name, level, openedAt, resolvedAt, peakValue, threshold, unit]
+      properties:
+        alertId: {type: integer, minimum: 1}
+        ruleId: {type: string, maxLength: 64}
+        name: {type: string, maxLength: 100}
+        level: {type: string, enum: [warning, critical], description: 최고 등급}
+        openedAt: {$ref: "#/components/schemas/Time"}
+        resolvedAt: {$ref: "#/components/schemas/Time"}
+        peakValue: {type: number}
+        threshold: {type: number}
+        unit: {type: string, enum: [pct, count, days]}
+        detail: {type: [string, "null"], maxLength: 200}
+
+    AlertList:
+      type: object
+      required: [open, closed, total]
+      properties:
+        open: {type: array, items: {$ref: "#/components/schemas/OpenAlert"}}
+        closed: {type: array, maxItems: 500, items: {$ref: "#/components/schemas/ClosedAlert"}}
+        total: {type: integer, minimum: 0}
+
+    SeriesLine:
+      type: object
+      required: [key, label, unit, t, v]
+      properties:
+        key: {type: string, maxLength: 40}
+        label: {type: string, maxLength: 60}
+        unit: {type: string, enum: [pct, bytes, bytes_per_s, load, count]}
+        t: {type: array, maxItems: 2016, items: {$ref: "#/components/schemas/Time"}}
+        v: {type: array, maxItems: 2016, items: {type: [number, "null"]}}
+        vMax: {type: array, maxItems: 2016, items: {type: [number, "null"]}, description: "90d 집계일 때 1시간 최대"}
+
+    Series:
+      type: object
+      required: [range, group, resolution, aggregate, historyStart, points, series]
+      properties:
+        range: {type: string, enum: [1h, 24h, 7d, 14d, 90d]}
+        group: {type: string, enum: [cpu, memory, disk, psi, load, network]}
+        resolution: {type: string, enum: [1m, 10m, 1h]}
+        aggregate: {type: string, enum: [raw, avg10m, hourly]}
+        historyStart: {$ref: "#/components/schemas/NullableTime"}
+        points: {type: integer, minimum: 0, maximum: 2016}
+        series: {type: array, items: {$ref: "#/components/schemas/SeriesLine"}}
+
+    Bucket:
+      type: object
+      required: [bucketId, kind, label, projectName, botName, removedAt]
+      properties:
+        bucketId: {type: integer, minimum: 1}
+        kind: {type: string, enum: [workspace, orca_common, system, collector]}
+        label: {type: string, maxLength: 200}
+        projectName: {type: [string, "null"], maxLength: 200}
+        botName: {type: [string, "null"], maxLength: 100}
+        path: {type: [string, "null"], maxLength: 4096}
+        removedAt: {$ref: "#/components/schemas/NullableTime"}
+
+    UsageItem:
+      allOf:
+        - {$ref: "#/components/schemas/Bucket"}
+        - type: object
+          required: [cpuPctAvg, rssBytesAvg, rssBytesMax]
+          properties:
+            cpuPctAvg: {type: number, minimum: 0, maximum: 600}
+            rssBytesAvg: {type: integer, minimum: 0}
+            rssBytesMax: {type: integer, minimum: 0}
+
+    UsageList:
+      type: object
+      required: [range, sort, asOf, rssNote, items]
+      properties:
+        range: {type: string, enum: [1h, 24h, 7d]}
+        sort: {type: string, enum: [cpu, memory]}
+        asOf: {$ref: "#/components/schemas/NullableTime"}
+        rssNote: {type: string}
+        items: {type: array, items: {$ref: "#/components/schemas/UsageItem"}}
+
+    BucketUsage:
+      type: object
+      required: [bucket, range, resolution, series]
+      properties:
+        bucket: {$ref: "#/components/schemas/Bucket"}
+        range: {type: string, enum: [1h, 24h, 7d, 14d, 90d]}
+        resolution: {type: string, enum: [1m, 10m, 1h]}
+        series: {type: array, items: {$ref: "#/components/schemas/SeriesLine"}}
+
+    SizeStatus: {type: string, enum: [pending, ok, partial, timeout, gone]}
+
+    Disk:
+      type: object
+      required: [usage, forecast, breakdown, cleanup]
+      properties:
+        usage:
+          type: object
+          required: [usedBytes, totalBytes, availBytes, usedPct, inodeUsedPct, level, measuredAt]
+          properties:
+            usedBytes: {type: [integer, "null"], minimum: 0}
+            totalBytes: {type: [integer, "null"], minimum: 0}
+            availBytes: {type: [integer, "null"], minimum: 0}
+            usedPct: {type: [number, "null"], minimum: 0, maximum: 100}
+            inodeUsedPct: {type: [number, "null"], minimum: 0, maximum: 100}
+            level: {$ref: "#/components/schemas/Level"}
+            measuredAt: {$ref: "#/components/schemas/NullableTime"}
+        forecast:
+          type: object
+          required: [status, historyDays, growthBytesPerDay, eta90At, level, computedAt]
+          properties:
+            status: {type: string, enum: [ok, insufficient_history, not_growing, already_over]}
+            historyDays: {type: number, minimum: 0}
+            growthBytesPerDay: {type: [number, "null"]}
+            eta90At: {$ref: "#/components/schemas/NullableTime"}
+            level: {$ref: "#/components/schemas/Level"}
+            computedAt: {$ref: "#/components/schemas/NullableTime"}
+        breakdown:
+          type: object
+          required: [consistent, categories]
+          properties:
+            consistent: {type: boolean, description: "false면 측정 시각이 달라 합이 사용량과 맞지 않음(SPEC-008)"}
+            categories:
+              type: array
+              items:
+                type: object
+                required: [category, label, bytes, pct, measuredAt, top]
+                properties:
+                  category: {type: string, enum: [workspace, bot_home, claude_sessions, codex_sessions, orca_config, tmp, unattributed, other_system]}
+                  label: {type: string, maxLength: 60}
+                  bytes: {type: [integer, "null"], minimum: 0}
+                  pct: {type: [number, "null"], minimum: 0, maximum: 100}
+                  measuredAt: {$ref: "#/components/schemas/NullableTime"}
+                  top:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [label, path, bytes]
+                      properties:
+                        label: {type: string, maxLength: 200}
+                        path: {type: string, maxLength: 4096}
+                        bytes: {type: integer, minimum: 0}
+        cleanup:
+          type: object
+          required: [lastApplied, lastDryRun, schedule]
+          properties:
+            lastApplied:
+              description: "null이면 '아직 실제 정리 없음' (REQ-033)"
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [at, freedBytes, categories, worktreesRemovedCount]
+                  properties:
+                    at: {$ref: "#/components/schemas/Time"}
+                    freedBytes: {type: integer, minimum: 0}
+                    categories:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        tmp: {$ref: "#/components/schemas/CleanupCategory"}
+                        scratch: {$ref: "#/components/schemas/CleanupCategory"}
+                        cache: {$ref: "#/components/schemas/CleanupCategory"}
+                        logs: {$ref: "#/components/schemas/CleanupCategory"}
+                        worktrees: {$ref: "#/components/schemas/CleanupCategory"}
+                    worktreesRemovedCount: {type: integer, minimum: 0, description: "이름은 보내지 않음 (SPEC-018)"}
+            lastDryRun:
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [at, plannedBytes]
+                  properties:
+                    at: {$ref: "#/components/schemas/Time"}
+                    plannedBytes: {type: integer, minimum: 0}
+            schedule: {type: string, maxLength: 60}
+
+    CleanupCategory:
+      type: object
+      required: [count, bytes]
+      properties:
+        count: {type: integer, minimum: 0}
+        bytes: {type: integer, minimum: 0}
+
+    FailedServices:
+      type: object
+      required: [checkedAt, items]
+      properties:
+        checkedAt: {$ref: "#/components/schemas/NullableTime"}
+        items:
+          type: array
+          items:
+            type: object
+            required: [scope, unit, failedSince]
+            properties:
+              scope: {type: string, enum: [system, user]}
+              unit: {type: string, maxLength: 256}
+              failedSince: {$ref: "#/components/schemas/NullableTime"}
+
+    ProjectList:
+      type: object
+      required: [catalogAsOf, items, unattributed]
+      properties:
+        catalogAsOf: {$ref: "#/components/schemas/NullableTime"}
+        items:
+          type: array
+          items:
+            type: object
+            required: [repoId, name, footprintBytes, workspaceCount, archivedCount, newestChangeAt, measuredAt, botNames]
+            properties:
+              repoId: {type: string, maxLength: 128}
+              name: {type: string, maxLength: 200}
+              footprintBytes: {type: [integer, "null"], minimum: 0}
+              workspaceCount: {type: integer, minimum: 0}
+              archivedCount: {type: integer, minimum: 0}
+              newestChangeAt: {$ref: "#/components/schemas/NullableTime"}
+              measuredAt: {$ref: "#/components/schemas/NullableTime"}
+              botNames: {type: array, items: {type: string, maxLength: 100}}
+        unattributed:
+          type: object
+          required: [bytes, items]
+          properties:
+            bytes: {type: integer, minimum: 0}
+            items:
+              type: array
+              items:
+                type: object
+                required: [label, path, bytes, status]
+                properties:
+                  label: {type: string, maxLength: 200}
+                  path: {type: string, maxLength: 4096}
+                  bytes: {type: [integer, "null"], minimum: 0}
+                  status: {$ref: "#/components/schemas/SizeStatus"}
+
+    ProjectFootprint:
+      type: object
+      required: [project, footprintBytes, bots, paths]
+      properties:
+        project:
+          type: object
+          required: [repoId, name, removedAt]
+          properties:
+            repoId: {type: string, maxLength: 128}
+            name: {type: string, maxLength: 200}
+            removedAt: {$ref: "#/components/schemas/NullableTime"}
+        footprintBytes: {type: [integer, "null"], minimum: 0, description: "봇 홈은 넣지 않음 (04 체크포인트 답 3)"}
+        bots:
+          type: array
+          items:
+            type: object
+            required: [botId, name]
+            properties:
+              botId: {type: string, maxLength: 128}
+              name: {type: string, maxLength: 100}
+        paths:
+          type: array
+          items:
+            type: object
+            required: [kind, label, path, workspaceId, archived, bytes, newestChangeAt, status, measuredAt]
+            properties:
+              kind: {type: string, enum: [workspace, bare_repo, claude_sessions]}
+              label: {type: string, maxLength: 200}
+              path: {type: string, maxLength: 4096}
+              workspaceId: {type: [string, "null"], maxLength: 200}
+              archived: {type: boolean}
+              bytes: {type: [integer, "null"], minimum: 0}
+              newestChangeAt: {$ref: "#/components/schemas/NullableTime"}
+              status: {$ref: "#/components/schemas/SizeStatus"}
+              measuredAt: {$ref: "#/components/schemas/NullableTime"}
+
+    BotList:
+      type: object
+      required: [catalogAsOf, items]
+      properties:
+        catalogAsOf: {$ref: "#/components/schemas/NullableTime"}
+        items:
+          type: array
+          items:
+            type: object
+            required: [botId, name, homePath, homeWorkspaceId, homeBytes, newestChangeAt, linkedProject, cpuPctAvg1h, rssBytesAvg1h]
+            properties:
+              botId: {type: string, maxLength: 128}
+              name: {type: string, maxLength: 100}
+              homePath: {type: string, maxLength: 4096}
+              homeWorkspaceId: {type: [string, "null"], maxLength: 200}
+              homeBytes: {type: [integer, "null"], minimum: 0}
+              newestChangeAt: {$ref: "#/components/schemas/NullableTime"}
+              linkedProject:
+                description: "null이면 '연결 안 됨' (REQ-004)"
+                oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [repoId, name]
+                    properties:
+                      repoId: {type: string, maxLength: 128}
+                      name: {type: string, maxLength: 200}
+              cpuPctAvg1h: {type: [number, "null"], minimum: 0, maximum: 600}
+              rssBytesAvg1h: {type: [integer, "null"], minimum: 0}
+
+    FolderListing:
+      type: object
+      required: [root, relPath, truncated, entries]
+      properties:
+        root:
+          type: object
+          required: [rootId, label, path]
+          properties:
+            rootId: {type: string, maxLength: 200}
+            label: {type: string, maxLength: 200}
+            path: {type: string, maxLength: 4096}
+        relPath: {type: string, maxLength: 4096}
+        truncated: {type: boolean, description: "항목 2,000개 초과"}
+        entries:
+          type: array
+          maxItems: 2000
+          items:
+            type: object
+            required: [name, type, bytes, sizeStatus, measuredAt, modifiedAt]
+            properties:
+              name: {type: string, maxLength: 255}
+              type: {type: string, enum: [dir, file, link]}
+              bytes: {type: [integer, "null"], minimum: 0}
+              sizeStatus: {$ref: "#/components/schemas/SizeStatus"}
+              measuredAt: {$ref: "#/components/schemas/NullableTime"}
+              modifiedAt: {$ref: "#/components/schemas/NullableTime"}
+
+    Preview:
+      type: object
+      required: [name, relPath, bytes, modifiedAt, kind, text, imageUrl, reason]
+      properties:
+        name: {type: string, maxLength: 255}
+        relPath: {type: string, maxLength: 4096}
+        bytes: {type: integer, minimum: 0}
+        modifiedAt: {$ref: "#/components/schemas/Time"}
+        kind: {type: string, enum: [text, image, none]}
+        text: {type: [string, "null"], maxLength: 1048576}
+        imageUrl: {type: [string, "null"], format: uri-reference}
+        reason: {type: [string, "null"], enum: [too_large, binary, null]}
+
+    CollectorStatus:
+      type: object
+      required: [self, jobs]
+      properties:
+        self:
+          type: object
+          required: [cpuPctAvg1h, rssBytes]
+          properties:
+            cpuPctAvg1h: {type: [number, "null"], minimum: 0}
+            rssBytes: {type: [integer, "null"], minimum: 0}
+        jobs:
+          type: array
+          items:
+            type: object
+            required: [job, lastOkAt, lastErrorCode, lastErrorAt, lastDurationMs]
+            properties:
+              job: {type: string, enum: [host, usage, catalog, sizes, units, cleanup, rollup, prune, forecast, backfill]}
+              lastOkAt: {$ref: "#/components/schemas/NullableTime"}
+              lastErrorCode: {type: [string, "null"], enum: [proc_read_failed, orca_cli_failed, systemctl_failed, timeout, rule_invalid, mapping_unknown, duplicate_path, file_unreadable, db_busy, internal, null]}
+              lastErrorAt: {$ref: "#/components/schemas/NullableTime"}
+              lastDurationMs: {type: [integer, "null"], minimum: 0}

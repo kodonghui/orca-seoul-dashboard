@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>서울 서버 대시보드</title>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<!-- 09단계 목업. 원천: 이 파일. 색은 design/tokens.resolver.json에서 생성(build 스크립트), 예시 값만 담음 -->
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* 방향 A 카드(사용자님 선택 2026-11-27). 배치: 휴대폰은 한 열 + 아래 탭, 1024px 이상은 왼쪽 메뉴 + 본문 두 열. 색은 design/tokens.resolver.json(Carbon g10/g100 + CORTHEX + 프로젝트 상태색)에서 생성 */
+/* tokens.py css 결과에서 이 페이지가 쓰는 것만 옮김 (light 38개, dark에서 바뀌는 30개) */
+:root {
+  --background: #f4f4f4;
+  --background-inverse: #393939;
+  --border-strong-01: #8d8d8d;
+  --border-subtle-01: #e0e0e0;
+  --button-primary: #0f62fe;
+  --corthex-font-family-mono: "IBM Plex Mono", Menlo, "DejaVu Sans Mono", "Bitstream Vera Sans Mono", Courier, monospace;
+  --corthex-font-family-sans: "IBM Plex Sans KR", system-ui, -apple-system, BlinkMacSystemFont, ".SFNSText-Regular", sans-serif;
+  --corthex-radius-box: 0.5rem;
+  --corthex-radius-panel: 1rem;
+  --corthex-radius-pill: 999999px;
+  --dash-chart-gap: #e0e0e0;
+  --dash-chart-grid: #e0e0e0;
+  --dash-chart-line: #0f62fe;
+  --dash-chart-line-2: #8a3ffc;
+  --dash-chart-threshold-critical: #da1e28;
+  --dash-chart-threshold-warning: #ba4e00;
+  --dash-status-critical-bg: #da1e28;
+  --dash-status-critical-fg: #ffffff;
+  --dash-status-ok-bg: #a7f0ba;
+  --dash-status-ok-fg: #044317;
+  --dash-status-unknown-bg: #e0e0e0;
+  --dash-status-unknown-fg: #161616;
+  --dash-status-warning-bg: #fddc69;
+  --dash-status-warning-fg: #161616;
+  --field-01: #ffffff;
+  --focus: #0f62fe;
+  --icon-secondary: #525252;
+  --layer-01: #ffffff;
+  --layer-accent-01: #e0e0e0;
+  --layer-hover-01: #e8e8e8;
+  --layer-selected-01: #e0e0e0;
+  --link-primary: #0f62fe;
+  --support-info: #0043ce;
+  --text-helper: #6f6f6f;
+  --text-inverse: #ffffff;
+  --text-on-color: #ffffff;
+  --text-primary: #161616;
+  --text-secondary: #525252;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --background: #161616;
+  --background-inverse: #f4f4f4;
+  --border-strong-01: #6f6f6f;
+  --border-subtle-01: #525252;
+  --dash-chart-gap: #393939;
+  --dash-chart-grid: #393939;
+  --dash-chart-line: #78a9ff;
+  --dash-chart-line-2: #be95ff;
+  --dash-chart-threshold-critical: #ff8389;
+  --dash-chart-threshold-warning: #ff832b;
+  --dash-status-critical-bg: #fa4d56;
+  --dash-status-critical-fg: #161616;
+  --dash-status-ok-bg: #044317;
+  --dash-status-ok-fg: #a7f0ba;
+  --dash-status-unknown-bg: #525252;
+  --dash-status-unknown-fg: #f4f4f4;
+  --dash-status-warning-bg: #f1c21b;
+  --field-01: #262626;
+  --focus: #ffffff;
+  --icon-secondary: #c6c6c6;
+  --layer-01: #262626;
+  --layer-accent-01: #393939;
+  --layer-hover-01: #333333;
+  --layer-selected-01: #393939;
+  --link-primary: #78a9ff;
+  --support-info: #4589ff;
+  --text-helper: #a8a8a8;
+  --text-inverse: #161616;
+  --text-primary: #f4f4f4;
+  --text-secondary: #c6c6c6;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --background: #161616;
+  --background-inverse: #f4f4f4;
+  --border-strong-01: #6f6f6f;
+  --border-subtle-01: #525252;
+  --dash-chart-gap: #393939;
+  --dash-chart-grid: #393939;
+  --dash-chart-line: #78a9ff;
+  --dash-chart-line-2: #be95ff;
+  --dash-chart-threshold-critical: #ff8389;
+  --dash-chart-threshold-warning: #ff832b;
+  --dash-status-critical-bg: #fa4d56;
+  --dash-status-critical-fg: #161616;
+  --dash-status-ok-bg: #044317;
+  --dash-status-ok-fg: #a7f0ba;
+  --dash-status-unknown-bg: #525252;
+  --dash-status-unknown-fg: #f4f4f4;
+  --dash-status-warning-bg: #f1c21b;
+  --field-01: #262626;
+  --focus: #ffffff;
+  --icon-secondary: #c6c6c6;
+  --layer-01: #262626;
+  --layer-accent-01: #393939;
+  --layer-hover-01: #333333;
+  --layer-selected-01: #393939;
+  --link-primary: #78a9ff;
+  --support-info: #4589ff;
+  --text-helper: #a8a8a8;
+  --text-inverse: #161616;
+  --text-primary: #f4f4f4;
+  --text-secondary: #c6c6c6;
+  color-scheme: dark;
+}
+:root{
+  --font-sans: var(--corthex-font-family-sans);
+  --font-mono: var(--corthex-font-family-mono);
+  --r-box: var(--corthex-radius-box);
+  --r-panel: var(--corthex-radius-panel);
+  --r-pill: var(--corthex-radius-pill);
+  --tab-h: 64px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--background);color:var(--text-primary);font:400 15px/1.55 var(--font-sans);word-break:keep-all;overflow-wrap:break-word;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(var(--tab-h) + 24px + env(safe-area-inset-bottom, 0px))}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--link-primary)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.path{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere;word-break:normal;color:var(--text-secondary)}
+.muted{color:var(--text-secondary)}
+.helper{color:var(--text-helper);font-size:13px}
+
+/* 목업 도구 띠: 실제 화면에는 없음 */
+.mock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0 12px;border-bottom:1px dashed var(--border-strong-01);margin-bottom:12px;font-size:13px}
+.mock .tag{border:1px solid var(--border-strong-01);border-radius:var(--r-pill);padding:2px 10px;color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--border-strong-01);border-radius:var(--r-box);overflow:hidden}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:var(--layer-01);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--background-inverse);color:var(--text-inverse)}
+.mock select{min-height:44px;border:1px solid var(--border-strong-01);border-radius:var(--r-box);background:var(--field-01);color:var(--text-primary);padding:0 10px;font:inherit;max-width:100%}
+.mock label{display:inline-flex;align-items:center;gap:6px}
+
+/* 머리 */
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:4px 0 16px}
+.host{font-weight:600;font-size:20px}
+.spec{font-size:13px;color:var(--text-secondary)}
+
+/* 배치 */
+.app{display:block}
+.side{display:none}
+main{min-width:0}
+@media (min-width:1024px){
+  body{padding-bottom:32px}
+  .app{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;max-width:1280px;margin:0 auto}
+  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:16px;align-self:start}
+  .side a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r-box);color:var(--text-primary);text-decoration:none}
+  .side a[aria-current="page"]{background:var(--layer-selected-01);font-weight:600}
+  .side a:hover{background:var(--layer-hover-01)}
+  .tabs{display:none!important}
+  .mock,.head{max-width:1280px;margin-left:auto;margin-right:auto}
+}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:var(--layer-01);border-top:1px solid var(--border-subtle-01);
+  padding-left:max(8px, env(safe-area-inset-left, 0px));padding-right:max(8px, env(safe-area-inset-right, 0px));padding-bottom:env(safe-area-inset-bottom, 0px)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:var(--tab-h);font-size:13px;color:var(--text-secondary);text-decoration:none}
+.tabs a[aria-current="page"]{color:var(--text-primary);font-weight:600}
+.tabs a[aria-current="page"] .dot{background:var(--text-primary)}
+.tabs .dot{width:20px;height:3px;border-radius:2px;background:transparent}
+
+/* 공통 블록 */
+.stack{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--layer-01);border-radius:var(--r-panel);padding:16px}
+.panel h2,.sec-title{font-size:15px;font-weight:600;margin:0 0 8px}
+h1.title{font-size:20px;font-weight:600;margin:0;text-wrap:balance}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--link-primary);text-decoration:none;font-size:14px}
+.crumb{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;font-size:14px}
+.crumb a{display:inline-flex;align-items:center;min-height:44px;color:var(--link-primary);text-decoration:none}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--dash-status-ok-bg);color:var(--dash-status-ok-fg)}
+.pill.warning{background:var(--dash-status-warning-bg);color:var(--dash-status-warning-fg)}
+.pill.critical{background:var(--dash-status-critical-bg);color:var(--dash-status-critical-fg)}
+.pill.unknown{background:var(--dash-status-unknown-bg);color:var(--dash-status-unknown-fg)}
+.pill .mark{font-family:var(--font-mono)}
+
+/* 판정 띠 */
+.verdict{border-radius:var(--r-panel);padding:16px;display:flex;flex-direction:column;gap:6px}
+.verdict.ok{background:var(--dash-status-ok-bg);color:var(--dash-status-ok-fg)}
+.verdict.warning{background:var(--dash-status-warning-bg);color:var(--dash-status-warning-fg)}
+.verdict.critical{background:var(--dash-status-critical-bg);color:var(--dash-status-critical-fg)}
+.verdict.unknown{background:var(--dash-status-unknown-bg);color:var(--dash-status-unknown-fg)}
+.verdict .big{font-size:24px;font-weight:600;line-height:1.3}
+.verdict .why{font-size:14px}
+.verdict a{color:inherit;font-weight:600}
+
+/* 카드 */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:1024px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card{display:flex;flex-direction:column;gap:2px;background:var(--layer-01);border-radius:var(--r-box);padding:12px;text-decoration:none;color:inherit;min-height:44px;border:1px solid transparent}
+.card:hover{border-color:var(--border-strong-01)}
+.card .lab{font-size:13px;color:var(--text-secondary);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.card .val{font-size:24px;font-weight:600}
+.card .sub{font-size:13px;color:var(--text-secondary)}
+.card.stale .val{color:var(--text-helper)}
+.card svg{display:block;width:100%;height:32px;margin-top:6px}
+.card.wide{grid-column:span 2}
+@media (min-width:1024px){.card.wide{grid-column:auto}}
+
+/* 목록 줄 */
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-subtle-01);text-decoration:none;color:inherit;min-height:56px}
+.row:last-child{border-bottom:0}
+a.row:hover{background:var(--layer-hover-01)}
+.row .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{grid-column:1/-1;font-size:13px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 10px}
+.row .right{text-align:right;font-weight:600}
+.alert-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border-subtle-01);text-decoration:none;color:inherit;min-height:56px}
+.alert-row:last-child{border-bottom:0}
+
+/* 칩·탭 */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--border-strong-01);background:var(--layer-01);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--background-inverse);color:var(--text-inverse);border-color:var(--background-inverse)}
+
+/* 그래프 */
+.chart{width:100%}
+.chart svg{display:block;width:100%}
+.chart text{fill:var(--text-secondary);font:12px var(--font-sans);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-secondary);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+
+/* 디스크 */
+.bigline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.bigline .v{font-size:40px;font-weight:600;line-height:1.1}
+.bar{height:12px;border-radius:6px;background:var(--layer-accent-01);overflow:hidden;position:relative}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:var(--dash-chart-line);border-radius:6px}
+.brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--border-subtle-01)}
+.brk:last-child{border-bottom:0}
+.brk .bar{grid-column:1/-1;height:8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;font-size:14px}
+.kv dt{color:var(--text-secondary)}
+.kv dd{margin:0}
+
+/* 표 */
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border-subtle-01);vertical-align:top}
+th{font-weight:600;color:var(--text-secondary);font-size:13px}
+td.r,th.r{text-align:right}
+
+/* 파일 */
+.code{background:var(--layer-01);border-radius:var(--r-box);overflow-x:auto;font:13px/1.6 var(--font-mono)}
+.code ol{margin:0;padding:12px 12px 12px 3.2em}
+.code li{white-space:pre;color:var(--text-primary)}
+.code li::marker{color:var(--text-helper)}
+.code.wrap li{white-space:pre-wrap;word-break:break-all}
+
+/* 상태 */
+.skel{background:var(--layer-accent-01);border-radius:var(--r-box)}
+@media (prefers-reduced-motion:no-preference){.skel{animation:pulse 1.6s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.55}}
+.msg{background:var(--layer-01);border-radius:var(--r-panel);padding:20px 16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.msg .t{font-size:17px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:var(--r-box);border:1px solid var(--button-primary);background:var(--button-primary);color:var(--text-on-color);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--link-primary);border-color:var(--border-strong-01)}
+.stalebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--layer-01);border-left:4px solid var(--dash-chart-threshold-warning);border-radius:var(--r-box);padding:8px 12px;font-size:14px}
+.stalebar button{min-height:44px;border:0;background:none;color:var(--link-primary);cursor:pointer;padding:0 4px}
+.two{display:grid;gap:16px}
+@media (min-width:1024px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.note{font-size:13px;color:var(--text-helper)}
+.ico-dir{display:inline-block;width:14px;height:11px;margin-right:8px;border:1.5px solid var(--icon-secondary);border-radius:2px 2px 3px 3px;vertical-align:-1px;position:relative}
+.ico-dir::before{content:"";position:absolute;left:-1.5px;top:-4px;width:6px;height:3px;border:1.5px solid var(--icon-secondary);border-bottom:0;border-radius:2px 2px 0 0}
+</style>
+
+<div class="mock" role="region" aria-label="목업 도구">
+  <span class="tag">목업 · 예시 값</span>
+  <label for="stateSel">상태 <select id="stateSel"></select></label>
+</div>
+
+<div class="head">
+  <div><span class="host">orca-seoul</span><br><span class="spec">6 vCPU · 메모리 23GB · 스왑 없음 · 디스크 90GB</span></div>
+  <div class="helper" id="asof">11-27 22:06 기준 · 30초마다 갱신</div>
+</div>
+
+<div class="app">
+  <nav class="side" aria-label="메뉴" id="side"></nav>
+  <main id="view" aria-live="polite"></main>
+</div>
+<nav class="tabs" aria-label="탭" id="tabs"></nav>
+
+<script>
+(() => {
+'use strict';
+// ---------- 예시 데이터 (11-27 서버 읽기 조사 값을 바탕으로 한 예시) ----------
+const NOW = Date.UTC(2026,10,27,13,6); // 22:06 KST
+const KST = 9*3600e3;
+const pad = n => String(n).padStart(2,'0');
+const fmtT = t => { const d = new Date(t+KST); return `${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const fmtHM = t => { const d = new Date(t+KST); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const GB = 1024**3, MB = 1024**2;
+const fmtB = b => b==null ? '—' : b >= GB ? (b/GB).toFixed(1)+'GB' : b >= MB ? Math.round(b/MB)+'MB' : b >= 1024 ? Math.round(b/1024)+'KB' : b+'B';
+const ago = t => { const m = Math.round((NOW-t)/60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m/60)}시간 전` : `${Math.round(m/1440)}일 전`; };
+const wbr = s => esc(s).replace(/([\/\-._])/g,'$1<wbr>');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let seed = 7;
+const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+function series(n, base, amp, opts={}) {
+  seed = opts.seed || 7; const out = []; let v = base;
+  for (let i=0;i<n;i++){ v += (rnd()-.5)*amp; v = Math.max(opts.min ?? 0, Math.min(opts.max ?? 100, v*.9 + base*.1));
+    const spike = opts.spikeAt && Math.abs(i-opts.spikeAt) < (opts.spikeW||3) ? opts.spike : 0;
+    out.push(+(v+spike).toFixed(1)); }
+  if (opts.gap) for (let i=opts.gap[0]; i<opts.gap[1]; i++) out[i] = null;
+  return out;
+}
+const host = {cpu:12.4, steal:0.2, memAvail:18.4*GB, memTotal:23.5*GB, diskUsed:33*GB, diskTotal:90*GB, diskAvail:57*GB, inode:4, load:[4.28,3.70,4.45], psi:{cpu:4.13, mem:0, io:0}};
+const spark = {cpu:series(60,12,8,{seed:3}), mem:series(60,78,2,{seed:5,min:60}), disk:series(60,36.5,.3,{seed:9}).map((v,i)=>+(35.8+i*0.02).toFixed(1)), load:series(60,4,1.5,{seed:11,max:8}), psi:series(60,4,2,{seed:13,max:30})};
+
+const ranking = [
+  {id:3, kind:'봇 홈', label:'실장님', proj:'siljang.ai', cpu:40.2, rss:1.21*GB, rssMax:1.48*GB},
+  {id:7, kind:'봇 홈', label:'해커톤', proj:'hackathon', cpu:18.0, rss:0.62*GB, rssMax:0.80*GB},
+  {id:1, kind:'Orca 공통', label:'Orca 공통', proj:null, cpu:8.1, rss:0.64*GB, rssMax:0.70*GB},
+  {id:12, kind:'작업공간', label:'marong2 · main', proj:'marong2', cpu:6.0, rss:0.35*GB, rssMax:0.41*GB},
+  {id:15, kind:'작업공간', label:'orca-seoul-dashboard · design', proj:'orca-seoul-dashboard', cpu:3.1, rss:0.31*GB, rssMax:0.38*GB},
+  {id:20, kind:'작업공간', label:'research · nexus-qa-resume', proj:'research', cpu:0, rss:0, rssMax:0.29*GB, removed: NOW-5*3600e3},
+  {id:4, kind:'시스템', label:'시스템', proj:null, cpu:2.4, rss:0.52*GB, rssMax:0.55*GB},
+  {id:2, kind:'수집기', label:'수집기', proj:null, cpu:0.6, rss:48*MB, rssMax:52*MB},
+];
+const projects = [
+  {id:'hackathon', name:'hackathon', bytes:3.4*GB, ws:4, arch:1, bots:['해커톤'], newest:NOW-8*60e3},
+  {id:'research', name:'research', bytes:2.1*GB, ws:3, arch:0, bots:['CORTHEX-연구원'], newest:NOW-3600e3},
+  {id:'oranga-research', name:'oranga-research', bytes:1.9*GB, ws:2, arch:0, bots:['오랑이'], newest:NOW-2*3600e3},
+  {id:'siljang', name:'siljang.ai', bytes:602*MB, ws:5, arch:2, bots:['실장님'], newest:NOW-60e3},
+  {id:'pillbadeum', name:'pillbadeum', bytes:345*MB, ws:2, arch:0, bots:['필받음'], newest:NOW-26*3600e3},
+  {id:'corthex', name:'corthex', bytes:158*MB, ws:3, arch:1, bots:['CORTHEX'], newest:NOW-4*3600e3},
+  {id:'marong2', name:'marong2', bytes:101*MB, ws:2, arch:1, bots:['마롱이'], newest:NOW-40*60e3},
+];
+const unattributed = [
+  {label:'item202-standalone', path:'~/.local/share/orca/workspaces/item202-standalone', bytes:2.1*GB},
+  {label:'Codex 세션 기록', path:'~/.codex/sessions', bytes:682*MB},
+  {label:'chat-scratch', path:'~/.config/orca/chat-scratch', bytes:59*MB},
+];
+const bots = [
+  {name:'실장님', home:'~/.orca/bots/bot-3', bytes:844*MB, proj:'siljang.ai', cpu:40.2, rss:1.21*GB},
+  {name:'해커톤', home:'~/.orca/bots/bot-7', bytes:214*MB, proj:'hackathon', cpu:18.0, rss:0.62*GB},
+  {name:'취준이', home:'~/.orca/bots/bot-5', bytes:92*MB, proj:null, cpu:0.4, rss:0.30*GB},
+  {name:'마롱이', home:'~/.orca/bots/bot-2', bytes:24*MB, proj:'marong2', cpu:1.2, rss:0.33*GB},
+  {name:'오랑이', home:'~/.orca/bots/bot-1', bytes:22*MB, proj:'oranga-research', cpu:2.0, rss:0.36*GB},
+  {name:'외주가', home:'~/.orca/bots/bot-8', bytes:18*MB, proj:null, cpu:3.0, rss:0.35*GB},
+];
+const footprint = [
+  {kind:'작업공간', label:'main', path:'~/.local/share/orca/workspaces/item202-marong/r1/marong2', bytes:60*MB, newest:NOW-40*60e3, link:true},
+  {kind:'작업공간', label:'ios-qa', path:'~/orca/workspaces/marong2/ios-qa', bytes:18*MB, newest:NOW-3*3600e3, link:true},
+  {kind:'repository.git', label:'repository.git', path:'~/.local/share/orca/workspaces/item202-marong/r1/repository.git', bytes:12*MB, newest:NOW-40*60e3},
+  {kind:'Claude 세션 기록', label:'Claude 세션 기록', path:'~/.claude/projects/-home-orca-.local-share-orca-workspaces-item202-marong-r1-marong2', bytes:11*MB, newest:NOW-40*60e3, sizeOnly:true},
+  {kind:'작업공간', label:'push-fix (보관)', path:'~/.local/share/orca/workspaces/item202-marong/r1/push-fix', bytes:9*MB, newest:NOW-6*86400e3, arch:true, link:true},
+];
+const entries = [
+  {name:'.github', type:'dir', bytes:24*1024, mod:NOW-9*86400e3},
+  {name:'docs', type:'dir', bytes:310*1024, mod:NOW-2*3600e3},
+  {name:'ios', type:'dir', bytes:21*MB, mod:NOW-40*60e3},
+  {name:'src', type:'dir', bytes:2.4*MB, mod:NOW-40*60e3},
+  {name:'package.json', type:'file', bytes:1843, mod:NOW-3*86400e3},
+  {name:'pnpm-lock.yaml', type:'file', bytes:412*1024, mod:NOW-3*86400e3},
+  {name:'README.md', type:'file', bytes:1206, mod:NOW-26*3600e3},
+  {name:'server.log', type:'file', bytes:2.3*MB, mod:NOW-5*60e3},
+];
+const readme = `# marong2
+
+마롱이가 맡은 iOS 앱 저장소입니다.
+
+## 실행
+
+pnpm install
+pnpm dev
+
+## 폴더
+
+- ios/  Xcode 프로젝트
+- src/  공통 코드
+- docs/ 설계 문서 (CORTHEX 01~09)
+
+배포는 사용자님 승인 뒤에만 합니다.`;
+
+// ---------- 라우팅 ----------
+const NAV = [['status','상태'],['resources','자원'],['disk','디스크'],['projects','프로젝트'],['alerts','경고']];
+const PARENT = {'resource-3':'resources','project-marong2':'projects','bots':'projects','browse':'projects','browse-docs':'projects','file-readme':'projects','file-log':'projects','collector':'status'};
+const STATES = {
+  status:[['normal','보통 (괜찮음)'],['warning','주의 경고 1개'],['loading','불러오는 중'],['empty','설치 직후 (표본 없음)'],['stale','수집기 멈춤 (확인 불가)'],['error','불러오기 실패'],['refresh-failed','다시 읽기 실패 (n분 전 값)'],['preparing','준비 중 (503)'],['misdirected','다른 주소로 염 (421)']],
+  resources:[['normal','보통 (빈 구간 포함)'],['loading','불러오는 중'],['empty','기록 없음'],['error','그래프만 실패'],['refresh-failed','다시 읽기 실패']],
+  'resource-3':[['normal','보통'],['removed','사라진 작업공간'],['loading','불러오는 중'],['notfound','항목 없음 (404)']],
+  disk:[['normal','보통 (정리 전)'],['cleaned','정리 뒤 (11-29)'],['pending','소진 예상 판단 보류'],['loading','불러오는 중'],['error','불러오기 실패']],
+  projects:[['normal','보통'],['loading','불러오는 중'],['empty','목록 없음'],['stale','목록 n분 전 기준']],
+  bots:[['normal','보통'],['loading','불러오는 중']],
+  'project-marong2':[['normal','보통'],['measuring','측정 중·일부 실패'],['notfound','항목 없음 (404)']],
+  browse:[['normal','보통'],['empty','빈 폴더'],['unavailable','열 수 없는 경로'],['loading','불러오는 중']],
+  'browse-docs':[['normal','보통']],
+  'file-readme':[['normal','텍스트'],['loading','불러오는 중'],['unavailable','열 수 없는 경로']],
+  'file-log':[['normal','1MB 넘음'],['binary','바이너리']],
+  alerts:[['normal','보통'],['empty','경고·실패 없음'],['loading','불러오는 중']],
+  collector:[['normal','보통'],['job-error','작업 오류 1개'],['loading','불러오는 중']],
+};
+const stateFor = {};
+const route = () => { const h = (location.hash||'').slice(1); return STATES[h] ? h : 'status'; };
+
+function navHtml(cur) {
+  const top = PARENT[cur] || cur;
+  return NAV.map(([h,l]) => `<a href="#${h}" ${h===top?'aria-current="page"':''}><span class="dot" aria-hidden="true"></span>${l}</a>`).join('');
+}
+
+// ---------- 그리기 도우미 ----------
+const pill = (lv, txt) => `<span class="pill ${lv}"><span class="mark" aria-hidden="true">${{ok:'●',warning:'▲',critical:'■',unknown:'?'}[lv]}</span>${txt}</span>`;
+const LV = {ok:'괜찮음', warning:'주의', critical:'위험', unknown:'확인 불가'};
+function sparkSvg(vals, max, warn) {
+  const w=100,h=32, n=vals.length, mx=max||Math.max(...vals.filter(v=>v!=null))*1.2;
+  let d='', pen=false;
+  vals.forEach((v,i)=>{ if(v==null){pen=false;return;} const x=i/(n-1)*w, y=h-2-(v/mx)*(h-4); d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1); pen=true; });
+  const last = vals[n-1], ly = h-2-(last/mx)*(h-4);
+  const wl = warn!=null && warn<mx ? `<line x1="0" x2="${w}" y1="${(h-2-(warn/mx)*(h-4)).toFixed(1)}" y2="${(h-2-(warn/mx)*(h-4)).toFixed(1)}" stroke="var(--dash-chart-threshold-warning)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : '';
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${wl}<path d="${d}" fill="none" stroke="var(--dash-chart-line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="${w}" cy="${ly.toFixed(1)}" r="0" /></svg>`;
+}
+// 실제 픽셀 너비로 다시 그리는 선 그래프 (글자가 줄어들지 않게)
+const charts = [];
+function chartBox(id, cfg) { charts.push([id,cfg]); return `<div class="chart" id="${id}" role="img" aria-label="${esc(cfg.label)}"></div>`; }
+function drawCharts() {
+  charts.forEach(([id,cfg]) => {
+    const el = document.getElementById(id); if (!el) return;
+    const W = Math.max(240, el.clientWidth), H = cfg.h || (W < 600 ? 200 : 280);
+    const L = 44, R = 8, T = 10, B = 26, iw = W-L-R, ih = H-T-B;
+    const max = cfg.max, n = cfg.lines[0].v.length;
+    const y = v => T + ih - (v/max)*ih, x = i => L + i/(n-1)*iw;
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+    cfg.ticks.forEach(t => { s += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--dash-chart-grid)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${cfg.fmt(t)}</text>`; });
+    // 빈 구간
+    const v0 = cfg.lines[0].v; let gs=-1;
+    for (let i=0;i<=n;i++){ const isGap = i<n && v0[i]==null; if(isGap && gs<0) gs=i; if(!isGap && gs>=0){ const x1=x(Math.max(gs-1,0)), x2=x(Math.min(i,n-1)); s+=`<rect x="${x1}" y="${T}" width="${x2-x1}" height="${ih}" fill="var(--dash-chart-gap)" opacity=".6"/><text x="${(x1+x2)/2}" y="${T+ih/2}" text-anchor="middle">기록 없음</text>`; gs=-1; } }
+    (cfg.thresholds||[]).forEach(th => { s += `<line x1="${L}" x2="${W-R}" y1="${y(th.v)}" y2="${y(th.v)}" stroke="var(${th.c})" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W-R}" y="${y(th.v)-4}" text-anchor="end" style="fill:var(${th.c})">${th.label}</text>`; });
+    cfg.lines.forEach(ln => { let d='', pen=false; ln.v.forEach((v,i)=>{ if(v==null){pen=false;return;} d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); pen=true; });
+      s += `<path d="${d}" fill="none" stroke="var(${ln.c})" stroke-width="2"/>`;
+      const li = ln.v.length-1; if (ln.v[li]!=null) s += `<circle cx="${x(li)}" cy="${y(ln.v[li])}" r="3.5" fill="var(${ln.c})"/>`; });
+    cfg.xl.forEach(([i,t]) => { s += `<text x="${x(i)}" y="${H-6}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${t}</text>`; });
+    el.innerHTML = s + '</svg>';
+  });
+}
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawCharts, 120); });
+
+const skel = (h, w='100%') => `<div class="skel" style="height:${h}px;width:${w}" aria-hidden="true"></div>`;
+const loadingNote = '<span class="helper">불러오는 중…</span>';
+function msg(t, body, actions) { return `<div class="msg" role="status"><div class="t">${t}</div>${body?`<div class="muted">${body}</div>`:''}${actions||''}</div>`; }
+const retry = '<button type="button" class="btn" data-retry>다시 시도</button>';
+const staleBar = m => `<div class="stalebar" role="status"><span>${m}</span><button type="button" data-retry>다시 시도</button></div>`;
+function generic(st) {
+  if (st==='error') return msg('불러오지 못했습니다', '서버가 답하지 않았습니다. 잠시 뒤 다시 시도해 주세요. <span class="helper num">traceId a3ce929d0e0e4736</span>', retry);
+  if (st==='preparing') return msg('데이터를 준비하는 중입니다', '대시보드가 막 시작되어 첫 값을 모으고 있습니다. 10초 뒤 저절로 다시 읽습니다.');
+  if (st==='misdirected') return msg('이 주소로는 열 수 없습니다', 'Tailscale 주소 <span class="path">orca-seoul…:8790</span>으로 다시 열어 주세요.');
+  return null;
+}
+
+// ---------- 화면 ----------
+const V = {};
+V.status = st => {
+  const g = generic(st); if (g) return g;
+  if (st==='loading') return `<div class="stack">${skel(92)}<div class="cards">${Array(5).fill(skel(104)).join('')}</div>${loadingNote}</div>`;
+  const warn = st==='warning', stale = st==='stale', empty = st==='empty';
+  const lv = empty||stale ? 'unknown' : warn ? 'warning' : 'ok';
+  const memPct = warn ? 13.2 : 78.3;
+  const why = empty ? '첫 표본을 기다리는 중입니다. 1분 안에 값이 나옵니다.' : stale ? '수집기가 4분 동안 기록하지 않았습니다. 아래 값은 22:02 값입니다.' : warn ? '가용 메모리가 15% 아래로 5분 넘게 이어졌습니다.' : '경고 기준을 넘은 지표가 없습니다.';
+  const alerts = warn ? `<section class="panel" aria-labelledby="oa"><h2 id="oa">열린 경고 1개</h2><a class="alert-row" href="#resources">${pill('warning','주의')}<div><div style="font-weight:600">가용 메모리</div><div class="helper num">13.2% · 기준 15% · 21:58부터</div></div></a></section>` : '';
+  const cards = [
+    ['CPU', empty?'—':`${host.cpu}%`, empty?'값 없음':`steal ${host.steal}%`, 'ok', spark.cpu, 100, 85, '#resources'],
+    ['메모리', empty?'—':`${memPct}%`, empty?'값 없음':`가용 ${warn?'3.1':'18.4'}GB / 23.5GB`, warn?'warning':'ok', warn?spark.mem.map(v=>v-62):spark.mem, 100, 15, '#resources'],
+    ['디스크', empty?'—':'37%', empty?'값 없음':'여유 57GB', 'ok', spark.disk, 100, 80, '#disk'],
+    ['압박 PSI', empty?'—':'4.1%', empty?'값 없음':'CPU 4.1 · 메모리 0 · I/O&nbsp;0', 'ok', spark.psi, 30, 25, '#resources'],
+    ['부하 평균', empty?'—':'4.45', empty?'값 없음':'1·5·15분 4.28 · 3.70 · 4.45 (6코어)', null, spark.load, 8, null, '#resources'],
+  ];
+  return `<div class="stack">${st==='refresh-failed'?staleBar('22:02 값 · 4분 동안 새로 읽지 못함'):''}
+    <section class="verdict ${lv}" aria-live="polite"><div class="big"><span class="num" aria-hidden="true">${{ok:'●',warning:'▲',critical:'■',unknown:'?'}[lv]}</span> ${LV[lv]}</div><div class="why">${why}</div>${stale?'<a href="#collector">수집기 상태 보기</a>':''}</section>
+    ${alerts}
+    <div class="cards">${cards.map(([l,v,sub,lvl,sp,mx,w,href],i) => `<a class="card ${stale?'stale':''} ${i===4?'wide':''}" href="${href}"><span class="lab"><span>${l}</span>${lvl&&!empty&&!stale?pill(lvl,LV[lvl]):''}</span><span class="val num">${v}</span><span class="sub">${sub}</span>${empty?'':sparkSvg(sp,mx,w)}</a>`).join('')}</div>
+    <div class="helper">${stale?'4분 전 값 (22:02)':'값마다 22:06 측정'} · 그래프는 지난 1시간 · 점선은 주의 기준</div>
+    <a class="back" href="#collector">수집기 상태 보기</a></div>`;
+};
+
+const RANGES = [['1h','1시간'],['24h','24시간'],['7d','7일'],['14d','14일'],['90d','90일']];
+const GROUPS = [['cpu','CPU'],['memory','메모리'],['disk','디스크'],['psi','압박'],['load','부하'],['network','네트워크']];
+let rSel = '24h', gSel = 'cpu';
+V.resources = st => {
+  const g = generic(st); if (g) return g;
+  const head = `<h1 class="title">자원</h1>
+    <div class="chips" role="group" aria-label="기간">${RANGES.map(([k,l])=>`<button type="button" class="chip" data-range="${k}" aria-pressed="${k===rSel}">${l}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="지표">${GROUPS.map(([k,l])=>`<button type="button" class="chip" data-group="${k}" aria-pressed="${k===gSel}">${l}</button>`).join('')}</div>`;
+  if (st==='loading') return `<div class="stack">${head}${skel(220)}<div class="panel">${skel(56)}${skel(56)}${skel(56)}</div></div>`;
+  const n = 144;
+  const xl = [[0,'11-26 22:10'],[72,'11-27 10:00'],[n-1,'22:00']];
+  const empty = st==='empty';
+  const cfgByGroup = {
+    cpu:{label:'CPU 사용률 지난 24시간', max:100, ticks:[0,50,100], fmt:t=>t+'%', lines:[{c:'--dash-chart-line', v:series(n,12,10,{seed:21,gap:[88,96],spikeAt:40,spike:30})},{c:'--dash-chart-line-2', v:series(n,0.3,0.4,{seed:22,max:5,gap:[88,96]})}], thresholds:[{v:85,c:'--dash-chart-threshold-warning',label:'주의 85%'},{v:95,c:'--dash-chart-threshold-critical',label:'위험 95%'}], legend:[['--dash-chart-line','CPU 사용률'],['--dash-chart-line-2','steal']]},
+    memory:{label:'가용 메모리 지난 24시간', max:100, ticks:[0,50,100], fmt:t=>t+'%', lines:[{c:'--dash-chart-line', v:series(n,78,4,{seed:23,gap:[88,96],min:40})}], thresholds:[{v:15,c:'--dash-chart-threshold-warning',label:'주의 15%'},{v:8,c:'--dash-chart-threshold-critical',label:'위험 8%'}], legend:[['--dash-chart-line','가용 메모리 %']]},
+    disk:{label:'디스크 사용률', max:100, ticks:[0,50,100], fmt:t=>t+'%', lines:[{c:'--dash-chart-line', v:Array.from({length:n},(_,i)=> i>=88&&i<96?null:+(21+ (i>60?Math.min(16,(i-60)*0.6):0)).toFixed(1))}], thresholds:[{v:80,c:'--dash-chart-threshold-warning',label:'주의 80%'},{v:90,c:'--dash-chart-threshold-critical',label:'위험 90%'}], legend:[['--dash-chart-line','사용률 %']]},
+    psi:{label:'압박 PSI', max:60, ticks:[0,30,60], fmt:t=>t+'%', lines:[{c:'--dash-chart-line', v:series(n,4.5,3,{seed:25,max:40,gap:[88,96]})},{c:'--dash-chart-line-2', v:series(n,0.2,.3,{seed:26,max:5,gap:[88,96]})}], thresholds:[{v:25,c:'--dash-chart-threshold-warning',label:'CPU 주의 25%'}], legend:[['--dash-chart-line','CPU some avg60'],['--dash-chart-line-2','메모리 some avg60']]},
+    load:{label:'부하 평균 15분', max:12, ticks:[0,6,12], fmt:t=>t, lines:[{c:'--dash-chart-line', v:series(n,3.5,1.2,{seed:27,max:10,gap:[88,96]})}], thresholds:[{v:6,c:'--dash-chart-threshold-warning',label:'6코어'}], legend:[['--dash-chart-line','15분 부하 (경고 없음, 표시만)']]},
+    network:{label:'네트워크 송수신', max:20, ticks:[0,10,20], fmt:t=>t+'MB/s', lines:[{c:'--dash-chart-line', v:series(n,2,3,{seed:28,max:18,gap:[88,96]})},{c:'--dash-chart-line-2', v:series(n,0.6,1,{seed:29,max:8,gap:[88,96]})}], thresholds:[], legend:[['--dash-chart-line','eth0 받음'],['--dash-chart-line-2','eth0 보냄']]},
+  };
+  const cfg = Object.assign(cfgByGroup[gSel], {xl});
+  const chartPart = empty ? msg('아직 기록이 없습니다','1분마다 쌓입니다. 첫 값은 1분 안에 나옵니다.') : st==='error' ? msg('그래프를 불러오지 못했습니다','순위는 그대로 보입니다.', retry) :
+    `<section class="panel">${chartBox('c-main',cfg)}<div class="legend">${cfg.legend.map(([c,l])=>`<span><i style="background:var(${c})"></i>${l}</span>`).join('')}<span><i style="background:var(--dash-chart-gap)"></i>기록 없음 (수집기 멈춤 11-27 08:50~10:10)</span></div></section>`;
+  const rank = empty ? msg('아직 표본이 없습니다','작업공간별 사용량은 1분마다 쌓입니다.') : `<section class="panel" aria-labelledby="rk"><h2 id="rk">무엇이 쓰나 · 지난 24시간 평균</h2><div class="rows">
+    ${ranking.map(r=>`<a class="row" href="#resource-3"><span class="name">${esc(r.label)}</span><span class="right num">${r.removed?'—':r.cpu+'%'}</span><span class="meta"><span>${r.kind}${r.proj?' · '+esc(r.proj):''}</span><span class="num">메모리 평균 ${r.removed?'—':fmtB(r.rss)} · 최대 ${fmtB(r.rssMax)}</span>${r.removed?`<span>사라짐 ${fmtT(r.removed)}</span>`:''}</span></a>`).join('')}
+    </div><p class="note">작업공간별 메모리는 프로세스 RSS 합이라 공유 메모리 때문에 합이 서버 사용량보다 클 수 있습니다. CPU는 vCPU 1개 = 100%.</p></section>`;
+  return `<div class="stack">${st==='refresh-failed'?staleBar('22:02 값 · 4분 동안 새로 읽지 못함'):''}${head}<div class="two">${chartPart}${rank}</div></div>`;
+};
+
+V['resource-3'] = st => {
+  const back = '<a class="back" href="#resources">← 자원</a>';
+  if (st==='loading') return `<div class="stack">${back}${skel(28,'60%')}${skel(220)}${skel(220)}</div>`;
+  if (st==='notfound') return `<div class="stack">${back}${msg('이 항목은 더 이상 없습니다','90일이 지나 기록이 지워졌을 수 있습니다.','<a class="btn ghost" href="#resources">자원 순위로</a>')}</div>`;
+  const removed = st==='removed';
+  const n=144, xl=[[0,'11-26 22:10'],[72,'11-27 10:00'],[n-1,'22:00']];
+  return `<div class="stack">${back}
+    <div><h1 class="title">${removed?'research · nexus-qa-resume':'실장님'} ${removed?pill('unknown','사라짐 11-27 17:06'):''}</h1>
+    <div class="muted">${removed?'작업공간 · research':'봇 홈 · 실장님 · 연결 프로젝트 siljang.ai'}</div>${removed?'':'<a class="path" href="#browse">~/.orca/bots/bot-3</a>'}</div>
+    <div class="chips" role="group" aria-label="기간">${RANGES.map(([k,l])=>`<button type="button" class="chip" aria-pressed="${k==='24h'}">${l}</button>`).join('')}</div>
+    <div class="two"><section class="panel"><h2>CPU (vCPU 1개 = 100%)</h2>${chartBox('c-b1',{label:'CPU', max:200, ticks:[0,100,200], fmt:t=>t+'%', xl, lines:[{c:'--dash-chart-line', v:series(n,40,25,{seed:31,max:180, gap: removed?[100,144]:null})}]})}</section>
+    <section class="panel"><h2>메모리 (RSS 합)</h2>${chartBox('c-b2',{label:'메모리', max:2, ticks:[0,1,2], fmt:t=>t+'GB', xl, lines:[{c:'--dash-chart-line-2', v:series(n,1.2,.2,{seed:32,max:1.9, gap: removed?[100,144]:null})}]})}</section></div></div>`;
+};
+
+V.disk = st => {
+  const g = generic(st); if (g) return g;
+  if (st==='loading') return `<div class="stack"><h1 class="title">디스크</h1>${skel(96)}${skel(240)}${skel(140)}</div>`;
+  const pending = st==='pending', cleaned = st==='cleaned';
+  const used = cleaned ? 31 : 33, pct = cleaned ? 34 : 37;
+  const brk = [['작업공간 (두 위치)',13.5*GB,'--dash-chart-line'],['/tmp',7.6*GB,'--dash-chart-threshold-warning'],['그 밖의 시스템',4.9*GB,'--border-strong-01'],['귀속 불명',2.1*GB,'--dash-chart-line-2'],['대화 기록',2.1*GB,'--support-info'],['Orca 설정',1.6*GB,'--text-helper'],['봇 홈',1.2*GB,'--dash-chart-threshold-critical']];
+  if (cleaned) brk[1][1] = 6.1*GB;
+  const tot = brk.reduce((a,b)=>a+b[1],0);
+  const forecast = pending ? `<div>${pill('unknown','판단 보류')} 기록 0.2일 · 3일이 쌓이면 90% 도달 예상일을 계산합니다</div>`
+    : `<div>${pill('ok','괜찮음')} <b>90% 도달 예상 01-28</b> <span class="muted">(약 62일 뒤 · 지난 7일 하루 0.8GB씩 늘어남)</span></div>`;
+  const cleanup = cleaned
+    ? `<dl class="kv"><dt>마지막 정리</dt><dd class="num">11-29 04:00 · 지운 양 <b>2.0GB</b></dd><dt>내역</dt><dd class="num">/tmp 412개 1.5GB · 캐시 2개 0.5GB · 작업공간 1개</dd><dt>다음 정리</dt><dd>이틀마다 04:00 (12-01 예정)</dd></dl>`
+    : `<p style="margin:0">${pill('unknown','아직 실제 정리 없음')} 첫 정리 11-29 04:00&nbsp;예정</p><p class="helper num" style="margin:6px 0 0">시험 실행 11-27 22:14 · 지울 예정 1.1GB</p>`;
+  return `<div class="stack"><h1 class="title">디스크</h1>
+    <section class="panel"><div class="bigline"><span class="v num">${pct}%</span><span class="muted num">사용 ${used}GB / 90GB · 여유 ${57+33-used}GB · inode 4%</span></div>
+    <div class="bar" style="margin:12px 0 10px" aria-hidden="true"><span style="width:${pct}%"></span></div>${forecast}
+    <a class="back" href="#resources">디스크 추이 보기</a></section>
+    <section class="panel" aria-labelledby="ws"><h2 id="ws">무엇이 쓰나</h2><div>${brk.map(([l,b,c],i)=>`<div class="brk"><span>${i===0?`<a href="#projects">${l}</a>`:l}</span><span class="num">${fmtB(b)} · ${Math.round(b/tot*100)}%</span><span class="bar" aria-hidden="true"><span style="width:${b/brk[0][1]*100}%;background:var(${c})"></span></span></div>`).join('')}</div>
+    <p class="note">폴더 크기는 30분마다 측정 · 마지막 측정 21:40 · /tmp는 이름 없이 크기만 · 그 밖의 시스템 = 사용량 − 나머지 합</p></section>
+    <section class="panel" aria-labelledby="cl"><h2 id="cl">마지막 서버 정리</h2>${cleanup}</section></div>`;
+};
+
+V.projects = st => {
+  const seg = `<div class="seg" role="group" aria-label="보기"><button type="button" aria-pressed="true">프로젝트별</button><button type="button" data-go="bots" aria-pressed="false">봇별</button></div>`;
+  if (st==='loading') return `<div class="stack"><h1 class="title">프로젝트</h1>${seg}<div class="panel">${Array(6).fill(skel(48)).join('<div style="height:8px"></div>')}</div></div>`;
+  if (st==='empty') return `<div class="stack"><h1 class="title">프로젝트</h1>${seg}${msg('아직 프로젝트 목록이 없습니다','5분마다 Orca에서 목록을 읽습니다.')}</div>`;
+  return `<div class="stack"><h1 class="title">프로젝트</h1>${seg}${st==='stale'?staleBar('목록 25분 전 기준 · Orca 목록 읽기 실패'):''}
+    <section class="panel"><h2>풋프린트 크기순 · 접으면 떼어낼 크기</h2><div class="rows">
+    ${projects.map(p=>`<a class="row" href="#project-marong2"><span class="name">${esc(p.name)}</span><span class="right num">${fmtB(p.bytes)}</span><span class="meta"><span>작업공간 ${p.ws}개${p.arch?` (보관 ${p.arch})`:''}</span><span>봇 ${p.bots.map(esc).join(', ')}</span><span>최근 변경 ${ago(p.newest)}</span></span></a>`).join('')}
+    </div></section>
+    <section class="panel"><h2>귀속 불명 · 크기만</h2><div class="rows">${unattributed.map(u=>`<div class="row"><span class="name">${esc(u.label)}</span><span class="right num">${fmtB(u.bytes)}</span><span class="meta path">${wbr(u.path)}</span></div>`).join('')}</div></section>
+    <p class="note">목록 22:05 기준 · 크기 21:40 측정</p></div>`;
+};
+V.bots = st => {
+  const seg = `<div class="seg" role="group" aria-label="보기"><button type="button" data-go="projects" aria-pressed="false">프로젝트별</button><button type="button" aria-pressed="true">봇별</button></div>`;
+  if (st==='loading') return `<div class="stack"><h1 class="title">프로젝트</h1>${seg}<div class="panel">${Array(6).fill(skel(48)).join('<div style="height:8px"></div>')}</div></div>`;
+  return `<div class="stack"><h1 class="title">프로젝트</h1>${seg}<section class="panel"><h2>봇 · 홈 크기순</h2><div class="rows">
+    ${bots.map(b=>`<a class="row" href="#browse"><span class="name">${esc(b.name)}</span><span class="right num">${fmtB(b.bytes)}</span><span class="meta"><span>${b.proj?'맡은 프로젝트 '+esc(b.proj):'<span class="helper">연결 안 됨</span>'}</span><span class="num">지난 1시간 CPU ${b.cpu}% · 메모리 ${fmtB(b.rss)}</span></span></a>`).join('')}
+    </div><p class="note">봇 홈 크기는 프로젝트 풋프린트에 넣지 않고 여기 따로 보입니다. 연결은 설정 파일의 봇→프로젝트 표를 따릅니다.</p></section></div>`;
+};
+V['project-marong2'] = st => {
+  const back = '<a class="back" href="#projects">← 프로젝트</a>';
+  if (st==='notfound') return `<div class="stack">${back}${msg('이 항목은 더 이상 없습니다','','<a class="btn ghost" href="#projects">프로젝트 목록으로</a>')}</div>`;
+  const meas = st==='measuring';
+  return `<div class="stack">${back}<div><h1 class="title">marong2</h1><div class="muted num">합계 101MB · 봇 홈은 따로 · 맡은 봇 <a href="#bots">마롱이</a></div></div>
+    <section class="panel"><h2>떼어낼 경로</h2><div class="rows">
+    ${footprint.filter(f=>!f.arch).map((f,i)=>{ const inner = `<span class="name">${esc(f.label)}</span><span class="right num">${meas&&i===1?'측정 전':fmtB(f.bytes)}</span><span class="meta"><span>${f.kind}</span><span>${f.sizeOnly?'크기만 보입니다':'최근 변경 '+ago(f.newest)}</span>${meas&&i===0?'<span>일부만 측정 (21:10)</span>':''}</span><span class="meta path">${wbr(f.path)}</span>`;
+      return f.link ? `<a class="row" href="#browse">${inner}</a>` : `<div class="row">${inner}</div>`; }).join('')}
+    </div><details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">보관된 작업공간 1개 펼치기</summary>
+    ${footprint.filter(f=>f.arch).map(f=>`<a class="row" href="#browse"><span class="name">${esc(f.label)}</span><span class="right num">${fmtB(f.bytes)}</span><span class="meta path">${wbr(f.path)}</span></a>`).join('')}</details></section>
+    <p class="note">크기 21:40 측정</p></div>`;
+};
+const crumb = (parts) => `<nav class="crumb" aria-label="경로">${parts.map(([l,h],i)=> h?`<a href="#${h}">${esc(l)}</a>`:`<span aria-current="page">${esc(l)}</span>`).join('<span class="helper" aria-hidden="true">/</span>')}</nav>`;
+V.browse = st => {
+  const c = crumb([['marong2 · main',null]]);
+  if (st==='loading') return `<div class="stack">${c}<div class="panel">${Array(8).fill(skel(44)).join('<div style="height:8px"></div>')}</div></div>`;
+  if (st==='unavailable') return `<div class="stack">${crumb([['marong2 · main','browse'],['shared',null]])}${msg('열 수 없는 경로입니다','이 링크는 작업공간 밖을 가리키거나 숨긴 경로입니다.','<a class="btn ghost" href="#browse">상위 폴더로</a>')}</div>`;
+  if (st==='empty') return `<div class="stack">${crumb([['marong2 · main','browse'],['tmp',null]])}${msg('빈 폴더입니다','')}</div>`;
+  return `<div class="stack">${c}<section class="panel"><div class="rows">
+    ${entries.map(e=>`<a class="row" href="${e.type==='dir'?'#browse-docs':e.name==='README.md'?'#file-readme':'#file-log'}"><span class="name">${e.type==='dir'?'<span class="ico-dir" aria-hidden="true"></span>':''}${esc(e.name)}${e.type==='dir'?'/':''}</span><span class="right num">${fmtB(e.bytes)}</span><span class="meta"><span>최근 변경 ${ago(e.mod)}</span>${e.type==='dir'?'<span class="num">크기 21:40 측정</span>':''}</span></a>`).join('')}
+    </div><p class="note">.env 같은 숨긴 파일은 목록에 나오지 않습니다 · 읽기 전용</p></section></div>`;
+};
+V['browse-docs'] = st => `<div class="stack">${crumb([['marong2 · main','browse'],['docs',null]])}<section class="panel"><div class="rows">
+  ${[['01-domain',52*1024],['02-prd',38*1024],['03-user-flow',61*1024],['records',12*1024]].map(([n,b])=>`<a class="row" href="#browse-docs"><span class="name"><span class="ico-dir" aria-hidden="true"></span>${n}/</span><span class="right num">${fmtB(b)}</span><span class="meta">최근 변경 2시간 전</span></a>`).join('')}</div></section></div>`;
+V['file-readme'] = st => {
+  const c = crumb([['marong2 · main','browse'],['README.md',null]]);
+  if (st==='loading') return `<div class="stack">${c}${skel(20,'50%')}${skel(260)}</div>`;
+  if (st==='unavailable') return `<div class="stack">${c}${msg('열 수 없는 경로입니다','','<a class="btn ghost" href="#browse">폴더로</a>')}</div>`;
+  return `<div class="stack">${c}<div class="muted num">1.2KB · 최근 변경 11-26 20:06 · 연 시점 그대로</div>
+    <label style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="wrapT" style="width:20px;height:20px"> 긴 줄 바꾸기</label>
+    <div class="code" id="codeBox"><ol>${readme.split('\n').map(l=>`<li>${esc(l)||' '}</li>`).join('')}</ol></div></div>`;
+};
+V['file-log'] = st => {
+  const bin = st==='binary';
+  return `<div class="stack">${crumb([['marong2 · main','browse'],[bin?'data.sqlite':'server.log',null]])}${msg(bin?'텍스트·이미지가 아니어서 내용을 보이지 않습니다':'1MB가 넘어 내용을 보이지 않습니다', bin?'40KB · 최근 변경 22:01':'2.3MB · 최근 변경 22:01', '<a class="btn ghost" href="#browse">폴더로</a>')}</div>`;
+};
+V.alerts = st => {
+  if (st==='loading') return `<div class="stack"><h1 class="title">경고</h1>${skel(72)}${skel(180)}${skel(72)}</div>`;
+  if (st==='empty') return `<div class="stack"><h1 class="title">경고</h1>${msg('지금 열린 경고 없음','')}<section class="panel"><h2>지난 90일</h2><p class="muted" style="margin:0">지난 90일 경고 없음</p></section><section class="panel"><h2>실패한 서비스</h2><p class="muted" style="margin:0">실패한 서비스 없음 · 22:05 확인</p></section></div>`;
+  const hist = [['critical','가용 메모리','6.2%','기준 8%','11-25 20:10','11-25 20:41'],['warning','CPU 압박','31%','기준 25%','11-26 14:02','11-26 14:30'],['warning','디스크 소진 예상','28일','기준 30일','11-24 09:00','11-24 21:00']];
+  return `<div class="stack"><h1 class="title">경고</h1>
+    <section class="panel"><h2>지금 열린 경고 0개</h2><p class="muted" style="margin:0">경고 기준을 넘은 지표가 없습니다.</p></section>
+    <section class="panel"><h2>지난 90일 · 3개</h2><div class="rows">${hist.map(([lv,n,pk,th,o,r])=>`<a class="alert-row" href="#resources">${pill(lv,LV[lv])}<div><div style="font-weight:600">${n}</div><div class="helper num">최고 ${pk} · ${th} · ${o} → ${r}</div></div></a>`).join('')}</div></section>
+    <section class="panel"><h2>실패한 서비스 1개 · 경고는 열지 않음</h2><div class="rows"><div class="row"><span class="name path" style="color:var(--text-primary)">workspace-index-final-221.service</span><span class="right helper">시스템</span><span class="meta num">실패 11-27 18:12 · 22:05 확인</span></div></div></section></div>`;
+};
+V.collector = st => {
+  const back = '<a class="back" href="#status">← 상태</a>';
+  if (st==='loading') return `<div class="stack">${back}${skel(28,'50%')}${skel(360)}</div>`;
+  const err = st==='job-error';
+  const jobs = [['호스트 표본','1분','22:06',null,'40ms'],['귀속','1분','22:06',null,'120ms'],['Orca 목록','5분', err?'21:40':'22:05', err?'Orca 목록 읽기 실패 · 22:05':null, err?'30.0s':'1.8s'],['폴더 크기','30분','21:40',null,'4m 12s'],['서비스 상태','5분','22:05',null,'90ms'],['정리 기록','5분','22:05',null,'5ms'],['집계','1시간','22:05',null,'0.4s'],['삭제','1일','04:30',null,'1.2s'],['소진 예상','1시간','22:05',null,'30ms'],['지난 기록 채우기','처음 한 번',null,null,'—']];
+  return `<div class="stack">${back}<h1 class="title">수집기 상태</h1>
+    <section class="panel"><div class="num">수집기 CPU 0.6% · 메모리 48MB</div><div class="helper">예산: 1시간 평균 vCPU 1개의 2% · 150MB</div></section>
+    <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>작업</th><th>간격</th><th>마지막 성공</th><th>상태</th><th class="r">걸린 시간</th></tr></thead><tbody>
+    ${jobs.map(([n,i,ok,e,d])=>`<tr><td>${n}</td><td>${i}</td><td class="num">${ok||'아직 안 돎'}</td><td>${e?pill('warning',esc(e)):ok?pill('ok','정상'):pill('unknown','대기')}</td><td class="r num">${d}</td></tr>`).join('')}
+    </tbody></table></div></section></div>`;
+};
+
+// ---------- 그리기 ----------
+function render() {
+  const r = route();
+  const st = stateFor[r] || STATES[r][0][0];
+  charts.length = 0;
+  document.getElementById('view').innerHTML = V[r](st);
+  document.getElementById('side').innerHTML = navHtml(r);
+  document.getElementById('tabs').innerHTML = navHtml(r);
+  const sel = document.getElementById('stateSel');
+  sel.innerHTML = STATES[r].map(([k,l]) => `<option value="${k}" ${k===st?'selected':''}>${l}</option>`).join('');
+  document.getElementById('asof').textContent = st==='stale' ? '22:02 값 · 4분 동안 새 값 없음' : '11-27 22:06 기준 · 30초마다 갱신';
+  drawCharts();
+  const wt = document.getElementById('wrapT'); if (wt) wt.addEventListener('change', () => document.getElementById('codeBox').classList.toggle('wrap', wt.checked));
+}
+document.getElementById('stateSel').addEventListener('change', e => { stateFor[route()] = e.target.value; render(); });
+document.getElementById('view').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.range) { rSel = t.dataset.range; render(); }
+  else if (t.dataset.group) { gSel = t.dataset.group; render(); }
+  else if (t.dataset.go) { location.hash = t.dataset.go; }
+  else if ('retry' in t.dataset) { stateFor[route()] = STATES[route()][0][0]; t.disabled = true; setTimeout(render, 400); }
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
+render();
+})();
+</script>
+
+</body>
+</html>
