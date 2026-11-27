@@ -1,0 +1,49 @@
+{
+  "observedAt": "2026-11-27T20:58:08.663714+00:00",
+  "candidate": "ff0236a",
+  "environment": "disposable loopback server and temporary database",
+  "jobs": [
+    {
+      "job": "backfill",
+      "last_ok_at": 1795811668,
+      "last_error_code": null
+    },
+    {
+      "job": "catalog",
+      "last_ok_at": 1795812901,
+      "last_error_code": null
+    },
+    {
+      "job": "cleanup",
+      "last_ok_at": 1795812901,
+      "last_error_code": null
+    },
+    {
+      "job": "host",
+      "last_ok_at": 1795813080,
+      "last_error_code": null
+    },
+    {
+      "job": "units",
+      "last_ok_at": 1795812901,
+      "last_error_code": null
+    },
+    {
+      "job": "usage",
+      "last_ok_at": 1795813080,
+      "last_error_code": null
+    }
+  ],
+  "counts": {
+    "host_sample": 259,
+    "net_sample": 50,
+    "usage_sample": 1133,
+    "workspace": 46,
+    "failed_unit": 1,
+    "cleanup_run": 1,
+    "host_hourly": 0,
+    "disk_forecast": 0,
+    "collector_host_sample": 25,
+    "workspace_usage_nonzero": 146
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "pass",
+  "firstCatalogAt": 1795812600,
+  "secondCatalogAt": 1795812900,
+  "elapsedSeconds": 354.34,
+  "historicSampleRetained": true,
+  "fixture": "temporary Orca CLI and database",
+  "candidate": "ff0236a"
+}
