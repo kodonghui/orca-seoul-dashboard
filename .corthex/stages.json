@@ -25,6 +25,12 @@
       ],
       "next": "03 user flow로 진행",
       "updated": "2026-11-27T13:11:46+00:00"
+    },
+    "03-user-flow": {
+      "state": "in_progress",
+      "checkpoints": [],
+      "next": "흐름 검토 체크포인트 대기(FL-001~007)",
+      "updated": "2026-11-27T13:13:50+00:00"
     }
   }
 }
