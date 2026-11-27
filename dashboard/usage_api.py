@@ -9,7 +9,7 @@ def bucket(row):
     path=row['path']
     home=str(Path.home())
     if path and path.startswith(home+'/'): path='~'+path[len(home):]
-    return {'bucketId':row['bucket_id'],'kind':row['kind'],'label':row['label'],'projectName':row['project_name'],'botName':row['bot_name'],'path':path,'removedAt':iso(row['removed_at']) if row['removed_at'] else None}
+    return {'bucketId':row['bucket_id'],'kind':row['kind'],'label':row['label'],'projectName':row['project_name'],'botName':row['bot_name'],'path':path,'removedAt':iso(row['removed_at']) if row['removed_at'] else None,'workspaceId':row['workspace_id'] if not row['removed_at'] else None}
 
 BASE='''SELECT b.*,w.path,w.removed_at,p.name AS project_name,bot.name AS bot_name
         FROM usage_bucket b LEFT JOIN workspace w ON b.workspace_id=w.workspace_id

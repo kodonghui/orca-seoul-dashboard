@@ -104,3 +104,10 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(len(data['open']),1);self.assertEqual(len(data['closed']),3)
         self.assertEqual([a['openedAt'] for a in data['closed']],sorted((a['openedAt'] for a in data['closed']),reverse=True))
         response,body=self.request('/api/alerts?state=open');self.assertEqual(json.loads(body)['closed'],[])
+
+    def test_active_usage_bucket_has_browsable_root_and_removed_does_not(self):
+        response,body=self.request('/api/usage/1?range=1h')
+        self.assertEqual(response.status,200);self.assertEqual(json.loads(body)['bucket']['workspaceId'],'w')
+        db=storage.connect(self.db);db.execute("UPDATE workspace SET removed_at=1 WHERE workspace_id='w'");db.commit();db.close()
+        response,body=self.request('/api/usage/1?range=1h')
+        self.assertEqual(response.status,200);self.assertIsNone(json.loads(body)['bucket']['workspaceId'])

@@ -61,8 +61,14 @@ try {
  await clickHref('#resources/disk/14d');await waitFor("location.pathname==='/resources' && location.search.includes('group=disk') && location.search.includes('range=14d')");
  await call('Fetch.disable');override=null;
  await clickHref('#projects');await waitFor("document.querySelector('#view h1')?.textContent==='프로젝트와 봇'");await waitFor("document.querySelector('#view')?.textContent.includes('보관된 기록')");
+ await clickHref('#projects/bots');await waitFor("location.search==='?view=bots' && document.querySelector('#view h2')?.textContent==='봇'");
+ await clickHref('#projects');await waitFor("document.querySelector('#view h2')?.textContent==='프로젝트'");
  await clickHref('#project/'+encodeURIComponent(project.repoId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`);
+ if(!await evaluate("!!document.querySelector('#view details summary')"))throw Error('archived disclosure missing');
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`);
+ await evaluate("document.querySelector('[data-file-sort=size]').click()");
+ const sortedSizes=await evaluate("Array.from(document.querySelectorAll('#file-entries [data-file-size]')).map(e=>Number(e.dataset.fileSize))");
+ if(sortedSizes.some((n,i)=>i && sortedSizes[i-1]<n))throw Error('folder size sorting failed');
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
  const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
  await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");

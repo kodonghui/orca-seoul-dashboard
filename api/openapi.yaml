@@ -858,6 +858,7 @@ components:
         projectName: {type: [string, "null"], maxLength: 200}
         botName: {type: [string, "null"], maxLength: 100}
         path: {type: [string, "null"], maxLength: 4096}
+        workspaceId: {type: [string, "null"], maxLength: 200, description: "열 수 있는 작업공간 루트"}
         removedAt: {$ref: "#/components/schemas/NullableTime"}
 
     UsageItem:
