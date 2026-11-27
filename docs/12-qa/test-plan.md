@@ -336,3 +336,15 @@
 | 비허용 기기 및 공인 주소 | 실제 네트워크 | Tailscale 외·eth0 | not run: 설치·배포 전 |
 
 로그인과 화면별 권한은 없으므로 계정 조합은 해당 없다. 정해진 Host 외 요청과 GET·HEAD 외 요청은 개발 서버에서 검사하고, 실제 방화벽은 승인된 배포 뒤 별도로 검사한다.
+
+## 독립 검토 회귀 검사
+
+| ID | 대상 | 검증 내용 | 종류 | 분류 | 결과 | 근거 |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-313 | BUG-025 | 악성 Git 설정과 Python 모듈을 넣고 커밋 blob만 추출하며 tar 변조·링크·경로 이탈을 거절한다 | unit | gate | pass | tests/test_deploy.py |
+| TC-314 | BUG-055, SPEC-030·031 | 외부 파일 하드 링크의 목록·텍스트·이미지 요청을 막는다 | api | gate | pass | tests/test_contracts.py·test_files.py |
+| TC-315 | BUG-056, SPEC-030·031 | 개인 키·환경 파일 등과 대소문자 변형을 숨긴다 | api | gate | pass | tests/test_contracts.py·test_files.py |
+| TC-316 | BUG-057 | 세 주소와 첫 기기 제한 외의 연결을 거절한다 | unit | gate | pass | tests/test_server.py·test_settings.py |
+| TC-317 | BUG-058 | 종료 신호가 실패 복구 trap으로 이어진다 | unit | gate | pass | tests/test_deploy.py, 격리 셸 |
+| TC-318 | BUG-059 | 복구 스크립트가 코드·설정을 보관 경로로 옮긴다 | unit | gate | pass | tests/test_deploy.py 정적 확인, root 실행은 TC-311 미실행 |
+| TC-319 | BUG-060 | 느린 요청으로 연결 상한에 도달해도 시간 초과 후 회복한다 | api | gate | pass | tests/test_server.py, 임시 loopback 서버 |

@@ -18,8 +18,9 @@ def main():
     parser.add_argument('--config',type=Path)
     args=parser.parse_args()
     # Bind before starting the collector; never fall back to an unrestricted address.
-    hosts,cap=settings.server_settings(settings.load(args.config))
-    kwargs={'hosts':args.host or hosts, 'preview_max':cap}
+    config=settings.load(args.config)
+    hosts,cap=settings.server_settings(config)
+    kwargs={'hosts':args.host or hosts, 'preview_max':cap, 'clients':settings.allowed_clients(config)}
     with make_server(args.db,args.bind,args.port,**kwargs) as server:
         worker_args=[sys.executable,'-B','-m','dashboard.collector','--db',str(args.db)]
         if args.config: worker_args.extend(['--config',str(args.config)])

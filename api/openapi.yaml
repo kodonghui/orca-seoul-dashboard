@@ -440,6 +440,7 @@ paths:
     get:
       operationId: browseFolder
       summary: 열람 루트 안 폴더 목록
+      description: 제외 이름은 대소문자를 구분하지 않으며 링크 수가 둘 이상인 일반 파일도 숨긴다.
       x-corthex:
         id: API-011
         spec: [SPEC-030]
@@ -478,6 +479,7 @@ paths:
     get:
       operationId: previewFile
       summary: 파일 미리보기(텍스트 내용 또는 이미지 주소)
+      description: 제외 이름은 대소문자를 구분하지 않는다. 링크 수가 둘 이상인 일반 파일은 404로 거절한다.
       x-corthex:
         id: API-012
         spec: [SPEC-031]
@@ -516,6 +518,7 @@ paths:
       description: |
         1MB 이하 png·jpeg·gif·webp·svg만. 응답 헤더 `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`,
         `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'` (SVG 안 스크립트가 돌지 않게, SPEC-031).
+        제외 이름은 대소문자를 구분하지 않으며 링크 수가 둘 이상인 일반 파일은 404로 거절한다.
       x-corthex:
         id: API-013
         spec: [SPEC-031]

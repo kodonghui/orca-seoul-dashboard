@@ -1,5 +1,6 @@
 [server]
 allowed_hosts = ["orca-seoul.tail59da22.ts.net:8790", "100.106.175.110:8790"]
+allowed_clients = ["100.70.241.73", "100.92.193.101", "100.74.170.90"]
 preview_max_bytes = 1048576
 
 [bot_projects]

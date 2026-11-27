@@ -57,6 +57,23 @@ class ContractTests(unittest.TestCase):
         for path,status,code in cases:
             with self.subTest(path=path):
                 r,b=self.request(path); self.assertEqual(r.status,status);data=json.loads(b);self.assertEqual(data['code'],code);self.assertEqual(len(data['traceId']),16)
+
+    def test_hardlinks_and_secret_names_are_hidden_at_http_boundary(self):
+        import os
+        from urllib.parse import quote
+        root=Path(self.tmp.name); work=root/'workspace'; outside=root/'outside'
+        outside.write_text('secret value')
+        os.link(outside,work/'ordinary.txt')
+        for name in ('id_ed25519','.git-credentials','prod.env','.ENV'):
+            (work/name).write_text('secret value')
+        hidden={'ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV'}
+        listing=json.loads(self.request('/api/browse/w?path=')[1])
+        self.assertFalse(hidden.intersection(entry['name'] for entry in listing['entries']))
+        for name in hidden:
+            for endpoint in ('preview','image'):
+                response,body=self.request('/api/'+endpoint+'/w?path='+quote(name))
+                self.assertEqual(response.status,404)
+                self.assertNotIn(b'secret value',body)
     def test_hosts_methods_database_and_internal_failure(self):
         for path in ('/api/summary','/api/browse/w?path=','/api/image/w?path=pic.png'):
             with self.subTest(path=path):

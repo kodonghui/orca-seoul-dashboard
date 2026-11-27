@@ -5,6 +5,18 @@ from pathlib import Path
 from dashboard import files
 
 class FilesTests(unittest.TestCase):
+    def test_hardlinks_and_sensitive_names_are_not_readable(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'root';root.mkdir()
+            outside=Path(d)/'outside';outside.write_text('PRIVATE')
+            os.link(outside,root/'ordinary.txt')
+            for name in ('ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV','ID_RSA','hosts.yml','.claude.json'):
+                if name != 'ordinary.txt': (root/name).write_text('PRIVATE')
+                with self.subTest(name=name), self.assertRaises(files.Unavailable):
+                    files.read_preview(root,name)
+            (root/'readme.txt').write_text('safe')
+            self.assertEqual(files.read_preview(root,'readme.txt')[2],'safe')
+
     def test_confinement_exclusions_and_preview(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)/'root'; root.mkdir()

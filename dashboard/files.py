@@ -20,7 +20,7 @@ def excluded(path):
     for part in PurePosixPath(path).parts:
         for pattern in PATTERNS:
             pattern = pattern.removeprefix('**/').removesuffix('/**')
-            if pattern and fnmatch.fnmatchcase(part, pattern):
+            if pattern and fnmatch.fnmatchcase(part.casefold(), pattern.casefold()):
                 return True
     return False
 
@@ -86,6 +86,9 @@ def safe_open(root, relative, directory=False, allowed_roots=None):
             if directory and not stat.S_ISDIR(info.st_mode):
                 raise Unavailable()
             if not directory and not stat.S_ISREG(info.st_mode):
+                raise Unavailable()
+            # An inode with another name can also be linked outside this root.
+            if not directory and info.st_nlink != 1:
                 raise Unavailable()
             return fd, info
         except BaseException:

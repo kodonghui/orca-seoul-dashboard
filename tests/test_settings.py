@@ -14,3 +14,9 @@ class SettingsTests(unittest.TestCase):
         self.assertIn('100.106.175.110:8790',hosts);self.assertEqual(cap,1048576)
         for change in ({'allowed_hosts':[],'preview_max_bytes':1},{'allowed_hosts':['bad\r\nHeader: x'],'preview_max_bytes':1},{'allowed_hosts':['host:8790'],'preview_max_bytes':1048577}):
             with self.assertRaises(ValueError):settings.server_settings({'server':change})
+
+    def test_client_addresses_are_validated(self):
+        config=settings.load(settings.DEFAULT)
+        self.assertEqual(len(settings.allowed_clients(config)),3)
+        for clients in ([],['1.2.3.4']*3,['100.70.241.73']*3):
+            with self.assertRaises(ValueError): settings.allowed_clients({'server':{'allowed_clients':clients}})

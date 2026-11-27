@@ -1,5 +1,6 @@
 """Load explicitly configured, non-secret runtime settings."""
 import math
+import ipaddress
 import tomllib
 from pathlib import Path
 
@@ -38,6 +39,19 @@ def server_settings(settings):
     if type(cap) is not int or not 1<=cap<=1048576:
         raise ValueError('invalid preview size')
     return hosts,cap
+
+
+def allowed_clients(settings):
+    clients=settings.get('server',{}).get('allowed_clients')
+    try:
+        if not isinstance(clients,list) or len(clients)!=3 or len(set(clients))!=3:
+            raise ValueError()
+        ips=[ipaddress.IPv4Address(item) for item in clients]
+        if any(ip not in ipaddress.IPv4Network('100.64.0.0/10') for ip in ips):
+            raise ValueError()
+        return tuple(map(str,ips))
+    except (TypeError, ValueError):
+        raise ValueError('invalid client addresses') from None
 
 
 def pressure_rules(settings):

@@ -28,6 +28,31 @@ class ServerTests(unittest.TestCase):
         self.db.unlink(); response,body=self.req('GET','/api/summary'); self.assertEqual(response.status,503)
         self.assertEqual(json.loads(body)['code'],'data_not_ready')
 
+    def test_slow_connections_are_bounded_and_timeout_releases_slot(self):
+        import socket, time
+        self.srv.slots=threading.BoundedSemaphore(1)
+        original=server.Handler.timeout
+        server.Handler.timeout=0.3
+        first=socket.create_connection(('127.0.0.1',self.srv.server_port),timeout=2)
+        try:
+            first.sendall(b'GET / HTTP/1.1\r\n')
+            deadline=time.monotonic()+2
+            while self.srv.slots._value and time.monotonic()<deadline: time.sleep(0.01)
+            self.assertEqual(self.srv.slots._value,0)
+            second=socket.create_connection(('127.0.0.1',self.srv.server_port),timeout=2)
+            try:
+                second.sendall(b'GET / HTTP/1.0\r\n\r\n')
+                try: response=second.recv(32)
+                except ConnectionResetError: response=b''
+                self.assertEqual(response,b'')
+            finally: second.close()
+            deadline=time.monotonic()+2
+            while not self.srv.slots._value and time.monotonic()<deadline: time.sleep(0.01)
+            self.assertEqual(self.srv.slots._value,1)
+            response,_=self.req('GET','/api/summary');self.assertEqual(response.status,200)
+        finally:
+            first.close();server.Handler.timeout=original
+
     def test_stale_after_three_minutes_not_four(self):
         db=storage.connect(self.db); db.execute('INSERT INTO host_sample(ts) VALUES(100)'); db.commit()
         self.assertEqual(server.summary(db,280)['status'],'ok')
@@ -46,3 +71,24 @@ class ServerTests(unittest.TestCase):
         for host in ('orca-seoul.tail59da22.ts.net:8790','100.106.175.110:8790'):
             response,body=self.req('GET','/api/summary',host);self.assertEqual(response.status,200);self.assertIsNone(response.getheader('Access-Control-Allow-Origin'))
         response,body=self.req('GET','/api/summary','attacker.example:8790');self.assertEqual(response.status,421)
+
+    def test_client_allowlist_and_first_device_fail_closed(self):
+        import socket
+        canary=Path(self.temp.name)/'canary';self.srv.canary_file=canary
+        first,second,third=server.CLIENTS
+        self.assertTrue(self.srv.verify_request(None,(first,1)))
+        self.assertFalse(self.srv.verify_request(None,('100.100.100.100',1)))
+        canary.write_text('\n'.join(server.CLIENTS)+'\n')
+        self.assertTrue(self.srv.verify_request(None,(first,1)))
+        self.assertFalse(self.srv.verify_request(None,(second,1)))
+        canary.write_text('invalid\n')
+        self.assertFalse(self.srv.verify_request(None,(first,1)))
+        self.assertTrue(self.srv.verify_request(None,('127.0.0.1',1)))
+        # A different loopback source exercises the actual TCP accept boundary.
+        with socket.socket() as conn:
+            conn.settimeout(2);conn.bind(('127.0.0.2',0))
+            conn.connect(('127.0.0.1',self.srv.server_port))
+            conn.sendall(b'GET / HTTP/1.0\r\nHost: localhost:9999\r\n\r\n')
+            try: response=conn.recv(256)
+            except ConnectionResetError: response=b''
+            self.assertEqual(response,b'')

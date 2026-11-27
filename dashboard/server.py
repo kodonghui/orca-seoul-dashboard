@@ -7,6 +7,7 @@ import re
 import secrets
 import stat
 import sqlite3
+import threading
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +16,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from . import files, metrics, usage_api
 
 HOSTS = frozenset(('orca-seoul.tail59da22.ts.net:8790','100.106.175.110:8790'))
+CLIENTS = ('100.70.241.73','100.92.193.101','100.74.170.90')
 RULE_NAMES = {'disk_used_pct':'디스크 사용률','inode_used_pct':'inode 사용률','mem_available_pct':'가용 메모리','cpu_busy_pct':'CPU 사용률','cpu_steal_pct':'CPU steal','psi_memory':'메모리 압박','psi_cpu':'CPU 압박','oom_kill':'메모리 강제 종료','disk_forecast':'디스크 소진 예상'}
 TITLES = {'misdirected_host':'이 주소로는 열 수 없습니다', 'invalid_param':'요청 값이 올바르지 않습니다', 'not_found':'이 항목은 더 이상 없습니다', 'path_unavailable':'열 수 없는 경로입니다', 'not_previewable':'이미지로 보일 수 없는 파일입니다', 'method_not_allowed':'허용하지 않는 요청입니다', 'data_not_ready':'데이터를 준비하는 중입니다', 'internal':'문제가 생겼습니다. 다시 시도해 주세요'}
 
@@ -50,6 +52,7 @@ def summary(db, now):
 class Handler(BaseHTTPRequestHandler):
     server_version = 'SeoulDashboard'
     sys_version = ''
+    timeout = 15
     def log_message(self, *args): pass
     def __getattr__(self, name):
         if name.startswith('do_'): return self.reject
@@ -180,6 +183,7 @@ class Handler(BaseHTTPRequestHandler):
                             try:
                                 st=item.stat(follow_symlinks=False)
                             except OSError: continue
+                            if stat.S_ISREG(st.st_mode) and st.st_nlink != 1: continue
                             typ='link' if stat.S_ISLNK(st.st_mode) else 'dir' if stat.S_ISDIR(st.st_mode) else 'file'
                             size=st.st_size if typ=='file' else None
                             status='ok' if typ=='file' else 'pending'; measured=None
@@ -211,10 +215,48 @@ class Handler(BaseHTTPRequestHandler):
             db.close()
 
 
-def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS, preview_max=files.MAX_BYTES, roots=None):
-    server=ThreadingHTTPServer((bind,port),Handler)
+class BoundedHTTPServer(ThreadingHTTPServer):
+    max_connections = 32
+
+    def __init__(self, *args, **kwargs):
+        self.slots = threading.BoundedSemaphore(self.max_connections)
+        super().__init__(*args, **kwargs)
+
+    def verify_request(self, request, client_address):
+        address=client_address[0]
+        if address in ('127.0.0.1','100.106.175.110'):
+            return True
+        try:
+            if self.canary_file.exists():
+                lines=self.canary_file.read_text().splitlines()
+                return lines == list(self.allowed_clients) and address == lines[0]
+        except OSError:
+            return False
+        return address in self.allowed_clients
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
+def make_server(db_path, bind='100.106.175.110', port=8790, hosts=HOSTS, preview_max=files.MAX_BYTES, roots=None, clients=CLIENTS):
+    server=BoundedHTTPServer((bind,port),Handler)
     server.db_path=Path(db_path)
     server.allowed_hosts=frozenset(hosts)
+    server.allowed_clients=tuple(clients)
+    server.canary_file=Path('/etc/seoul-dashboard-canary')
     server.preview_max=preview_max
     server.allowed_roots=tuple(roots) if roots is not None else (Path.home()/'.local/share/orca/workspaces',Path.home()/'orca/workspaces',Path.home()/'.orca/bots')
     return server
