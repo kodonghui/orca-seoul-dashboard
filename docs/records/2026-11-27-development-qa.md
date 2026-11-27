@@ -4,7 +4,7 @@
 
 - [PR #4 WBS](https://github.com/kodonghui/orca-seoul-dashboard/pull/4)와 [PR #5 구현](https://github.com/kodonghui/orca-seoul-dashboard/pull/5)은 열려 있다. #4는 draft가 아니며 #5는 #4 위에 쌓은 draft다. 리뷰 요청이나 답변 대기 댓글은 없고, GitHub Actions는 계정 결제 문제로 실행되지 않는다.
 - 실제 호스트 표본을 127.0.0.1 임시 포트·임시 DB로 표시한 화면: [휴대폰 393px](../12-qa/runs/2026-11-27-preview-2/status-393.png), [노트북 1366px](../12-qa/runs/2026-11-27-preview-2/status-1366.png). Orca 브라우저를 사용할 수 없어 기존 Chrome for Testing으로 확인했다. 실제 iPhone Safari와 Windows 기기에서는 확인하지 못했다.
-- QA: Python unittest 97개 통과, TC 240/307 통과와 67개 미실행. BUG-001~053은 병합 전이라 open이고, 그중 S1은 BUG-009·024·025·026·037이다. 경고 계산을 수정한 후보 `ff0236a`의 상태 요약 지연 20회는 P95 9.388ms였고 1시간 자원 측정은 진행 중이다. 이후 화면·테스트·문서만 변경했다.
+- QA: Python unittest 99개 통과, TC 272/307 통과와 35개 미실행. BUG-001~053은 병합 전이라 open이고, 그중 S1은 BUG-009·024·025·026·037이다. 경고 계산을 수정한 후보 `ff0236a`의 상태 요약 지연 20회는 P95 9.388ms였고 1시간 자원 측정은 진행 중이다. 이후 화면·테스트·문서만 변경했다.
 - 설계 정정: BUG-002는 누락된 PSI nullable 열 11개와 0002, BUG-007은 시간 집계의 가용 메모리 최대 열과 0003, BUG-003은 90일·시간당 계열 상한 2,160점으로 정정했다. API의 프로젝트·작업공간 링크에 필요한 선택 필드도 추가했다(BUG-028·029). 항목 삭제·연기 없이 오랑이 위임 승인 근거를 각 BUG에 남겼다.
 - NEXUS: 임시 CORTHEX 홈에서 개발 브랜치의 snapshot과 push --dry-run은 오류 0·기존 설계 경고 13개였고 08 화면 10개를 읽었다. 파서 회귀로 08 상태 그림 10개가 변환됨을 확인했으며, 실제 반영은 병합 뒤 확인한다.
 - 추천 배포: 게이트 통과와 사용자님 승인 뒤 root로 시스템 서비스·nftables를 설치한다. 사용자 systemd만으로는 세 기기 제한을 충족하지 못한다. 배포 직전 IP를 재확인하고 계획 문서의 `sudo ./deploy/install-root.sh 100.70.241.73 100.92.193.101 100.74.170.90`을 실행하며, 복구는 `sudo ./deploy/rollback-root.sh`다. 릴리스 표식이 없는 지금 설치 스크립트는 중단한다.

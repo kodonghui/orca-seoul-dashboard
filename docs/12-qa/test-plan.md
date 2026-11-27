@@ -1,6 +1,6 @@
 # 12단계 QA 계획
 
-상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 84개와 흐름 이동 61개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
+상태: 작성 중. 모든 실행은 개발 환경의 임시 DB에서 수행하며 실제 서비스는 설치하지 않는다. 각 케이스는 명세의 인수 조건 전체와 예외를 포함한다. API 응답 70개, SPEC 인수 조건 25개, 화면 상태 84개와 흐름 이동 93개는 통과했고 나머지는 충분한 증거를 얻지 못해 not run이다.
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@
 
 ## 해당 없음으로 정의된 상태
 
-미실행 67개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
+미실행 35개 중 TC-105·115·125·135·143·153·163·175·184·192는 08 공통 규칙에서 로그인과 권한 거부 화면이 없으므로 해당 없음이다. TC-174는 미리보기 자동 갱신이 없어 오래된 값 상태가 없고, TC-188은 작업 목록이 항상 10줄이라 빈 상태가 없다. 원래 ID는 보존하며 통과나 사용자 면제로 세지 않고 표에는 `not run`으로 둔다. 실제 네트워크 차단은 별도 TC-025에서 확인해야 한다.
 
 ## API 응답·화면 상태·흐름 이동
 
@@ -208,38 +208,38 @@
 | TC-193 | FL-001-server-status e1 | 흐름 이동을 확인한다: A([대시보드 주소 열기]) e1@--> B{허용 기기에서<br/>Tailscale로?<br/>REQ-050·051} | agent | gate | not run | 개발 서버 미실행 |
 | TC-194 | FL-001-server-status e2 | 흐름 이동을 확인한다: B e2@-->\|아니오\| X([연결 안 됨<br/>방화벽이 버림]) | agent | gate | not run | 개발 서버 미실행 |
 | TC-195 | FL-001-server-status e3 | 흐름 이동을 확인한다: B e3@-->\|예\| C[상태 요약 요청] | agent | gate | not run | 개발 서버 미실행 |
-| TC-196 | FL-001-server-status e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
-| TC-197 | FL-001-server-status e5 | 흐름 이동을 확인한다: C e5@--> D{마지막 표본이<br/>3분 이내?<br/>REQ-067} | agent | gate | not run | 개발 서버 미실행 |
+| TC-196 | FL-001-server-status e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | pass | tests/test_contracts.py: 임시 DB 값이 실제 HTTP 응답으로 전달됨 |
+| TC-197 | FL-001-server-status e5 | 흐름 이동을 확인한다: C e5@--> D{마지막 표본이<br/>3분 이내?<br/>REQ-067} | agent | gate | pass | tests/test_server.py와 Chromium 상태 신선도 분기 |
 | TC-198 | FL-001-server-status e6 | 흐름 이동을 확인한다: D e6@-->\|아니오\| E[확인 불가 판정<br/>n분 전 값 표시] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 오래된 요약에서 확인 불가와 4분 전 값 |
 | TC-199 | FL-001-server-status e7 | 흐름 이동을 확인한다: D e7@-->\|예\| F[한 줄 판정<br/>괜찮음·주의·위험<br/>REQ-045] | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs 및 상태 화면 캡처: 실제 표본의 현재 판정 |
 | TC-200 | FL-001-server-status e8 | 흐름 이동을 확인한다: F e8@--> G[CPU·메모리·디스크<br/>현재값 카드<br/>REQ-020] | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs 및 상태 화면 캡처: 현재값 카드 |
 | TC-201 | FL-001-server-status e9 | 흐름 이동을 확인한다: E e9@--> G | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 오래된 요약에서도 다섯 카드 표시 |
 | TC-202 | FL-001-server-status e10 | 흐름 이동을 확인한다: G e10@--> H{열린 경고가<br/>있나?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
-| TC-203 | FL-001-server-status e11 | 흐름 이동을 확인한다: H e11@-->\|없음\| Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-203 | FL-001-server-status e11 | 흐름 이동을 확인한다: H e11@-->\|없음\| Z([판단 끝]) | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
 | TC-204 | FL-001-server-status e12 | 흐름 이동을 확인한다: H e12@-->\|있음\| I[경고 목록<br/>규칙·등급·시작 시각<br/>REQ-040·042] | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
 | TC-205 | FL-001-server-status e13 | 흐름 이동을 확인한다: I e13@--> J[경고를 눌러<br/>그 지표 추이 보기<br/>FL-003] | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
-| TC-206 | FL-001-server-status e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-206 | FL-001-server-status e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
 | TC-207 | FL-001-server-status e15 | 흐름 이동을 확인한다: C e15@-->\|요청 실패\| K[불러오지 못함<br/>다시 시도] | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
 | TC-208 | FL-001-server-status e16 | 흐름 이동을 확인한다: K e16@--> C | agent | gate | pass | 개발 서버 d3e700d, tests/browser_walk.mjs: 상태 첫 오류의 다시 시도를 눌러 정상 복구 |
 | TC-209 | FL-002-disk-need e1 | 흐름 이동을 확인한다: A([디스크 카드 누르기]) e1@--> B[사용률·여유·inode<br/>REQ-020] | agent | gate | pass | 개발 서버 d3e700d, tests/browser_walk.mjs: 상태의 실제 디스크 카드를 눌러 디스크 화면으로 이동 |
-| TC-210 | FL-002-disk-need e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | not run | 개발 서버 미실행 |
-| TC-211 | FL-002-disk-need e3 | 흐름 이동을 확인한다: B e3@--> C{지난 디스크 기록이<br/>3일 이상?} | agent | gate | not run | 개발 서버 미실행 |
+| TC-210 | FL-002-disk-need e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | pass | tests/test_contracts.py: 임시 DB 값이 실제 HTTP 응답으로 전달됨 |
+| TC-211 | FL-002-disk-need e3 | 흐름 이동을 확인한다: B e3@--> C{지난 디스크 기록이<br/>3일 이상?} | agent | gate | pass | tests/test_forecast.py: 3일 경계와 증가 여부 분기 |
 | TC-212 | FL-002-disk-need e4 | 흐름 이동을 확인한다: C e4@-->\|아니오\| D[소진 예상일<br/>판단 보류<br/>REQ-044] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 디스크 기록 2일에 판단 보류 |
-| TC-213 | FL-002-disk-need e5 | 흐름 이동을 확인한다: C e5@-->\|예\| E{7일 추세가<br/>늘고 있나?} | agent | gate | not run | 개발 서버 미실행 |
-| TC-214 | FL-002-disk-need e6 | 흐름 이동을 확인한다: E e6@-->\|아니오\| F[늘지 않음<br/>REQ-044] | agent | gate | not run | 개발 서버 미실행 |
-| TC-215 | FL-002-disk-need e7 | 흐름 이동을 확인한다: E e7@-->\|예\| G[90% 도달 예상일<br/>REQ-043] | agent | gate | not run | 개발 서버 미실행 |
+| TC-213 | FL-002-disk-need e5 | 흐름 이동을 확인한다: C e5@-->\|예\| E{7일 추세가<br/>늘고 있나?} | agent | gate | pass | tests/test_forecast.py: 3일 경계와 증가 여부 분기 |
+| TC-214 | FL-002-disk-need e6 | 흐름 이동을 확인한다: E e6@-->\|아니오\| F[늘지 않음<br/>REQ-044] | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
+| TC-215 | FL-002-disk-need e7 | 흐름 이동을 확인한다: E e7@-->\|예\| G[90% 도달 예상일<br/>REQ-043] | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
 | TC-216 | FL-002-disk-need e8 | 흐름 이동을 확인한다: D e8@--> H[무엇이 쓰나 내역<br/>작업공간·봇·대화 기록<br/>/tmp·시스템<br/>REQ-026] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 판단 보류와 디스크 분류 함께 표시 |
-| TC-217 | FL-002-disk-need e9 | 흐름 이동을 확인한다: F e9@--> H | agent | gate | not run | 개발 서버 미실행 |
-| TC-218 | FL-002-disk-need e10 | 흐름 이동을 확인한다: G e10@--> H | agent | gate | not run | 개발 서버 미실행 |
+| TC-217 | FL-002-disk-need e9 | 흐름 이동을 확인한다: F e9@--> H | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
+| TC-218 | FL-002-disk-need e10 | 흐름 이동을 확인한다: G e10@--> H | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
 | TC-219 | FL-002-disk-need e11 | 흐름 이동을 확인한다: H e11@--> I[마지막 서버 정리<br/>시각·지운 양<br/>REQ-032·033] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 디스크 분류와 마지막 정리 영역 함께 표시 |
 | TC-220 | FL-002-disk-need e12 | 흐름 이동을 확인한다: I e12@--> J{큰 항목이<br/>프로젝트인가?} | agent | gate | not run | 개발 서버 미실행 |
 | TC-221 | FL-002-disk-need e13 | 흐름 이동을 확인한다: J e13@-->\|예\| K[프로젝트 풋프린트로<br/>FL-004] | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs: 주입한 디스크 프로젝트에서 상세로 이동 |
 | TC-222 | FL-002-disk-need e14 | 흐름 이동을 확인한다: J e14@-->\|귀속 불명·시스템\| L[크기만 보기<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
-| TC-223 | FL-002-disk-need e15 | 흐름 이동을 확인한다: K e15@--> Z([판단 끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-223 | FL-002-disk-need e15 | 흐름 이동을 확인한다: K e15@--> Z([판단 끝]) | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
 | TC-224 | FL-002-disk-need e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
-| TC-225 | FL-003-who-uses e1 | 흐름 이동을 확인한다: A([자원 화면 열기]) e1@--> B[기간 고르기<br/>1시간·24시간<br/>7일·14일·90일] | agent | gate | not run | 개발 서버 미실행 |
+| TC-225 | FL-003-who-uses e1 | 흐름 이동을 확인한다: A([자원 화면 열기]) e1@--> B[기간 고르기<br/>1시간·24시간<br/>7일·14일·90일] | agent | gate | pass | Chromium tests/browser_walk.mjs: 실제 자원 기간 선택 |
 | TC-226 | FL-003-who-uses e2 | 흐름 이동을 확인한다: B e2@--> C[호스트 추이 그래프<br/>CPU·메모리·PSI<br/>네트워크<br/>REQ-024·029] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 실제 자원 API 계열을 그래프로 표시 |
-| TC-227 | FL-003-who-uses e3 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e3@==> C | agent | gate | not run | 개발 서버 미실행 |
+| TC-227 | FL-003-who-uses e3 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e3@==> C | agent | gate | pass | tests/test_contracts.py: 임시 DB 값이 실제 HTTP 응답으로 전달됨 |
 | TC-228 | FL-003-who-uses e4 | 흐름 이동을 확인한다: C e4@--> D{기간이<br/>14일 넘나?} | agent | gate | not run | 개발 서버 미실행 |
 | TC-229 | FL-003-who-uses e5 | 흐름 이동을 확인한다: D e5@-->\|예\| E[1시간 평균·최대로<br/>보이기] | agent | gate | not run | 개발 서버 미실행 |
 | TC-230 | FL-003-who-uses e6 | 흐름 이동을 확인한다: D e6@-->\|아니오\| F[1분 값으로 보이기] | agent | gate | not run | 개발 서버 미실행 |
@@ -251,13 +251,13 @@
 | TC-236 | FL-003-who-uses e12 | 흐름 이동을 확인한다: I e12@--> J[봇·작업공간 하나 누르기] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 실제 자원 순위에서 버킷 선택 |
 | TC-237 | FL-003-who-uses e13 | 흐름 이동을 확인한다: J e13@--> K[그 작업공간 추이<br/>사라진 작업공간 포함<br/>REQ-009] | agent | gate | not run | 개발 서버 미실행 |
 | TC-238 | FL-003-who-uses e14 | 흐름 이동을 확인한다: I e14@--> L[Orca 공통·시스템·<br/>수집기 자신<br/>REQ-031] | agent | gate | not run | 개발 서버 미실행 |
-| TC-239 | FL-003-who-uses e15 | 흐름 이동을 확인한다: K e15@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
+| TC-239 | FL-003-who-uses e15 | 흐름 이동을 확인한다: K e15@--> Z([끝]) | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (실제 임시 서버) |
 | TC-240 | FL-003-who-uses e16 | 흐름 이동을 확인한다: L e16@--> Z | agent | gate | not run | 개발 서버 미실행 |
 | TC-241 | FL-004-project-footprint e1 | 흐름 이동을 확인한다: A([프로젝트 화면 열기]) e1@--> B{보기 고르기} | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs: 프로젝트·봇 보기 전환 |
-| TC-242 | FL-004-project-footprint e2 | 흐름 이동을 확인한다: B e2@-->\|프로젝트별\| C[프로젝트 목록<br/>풋프린트 크기순<br/>REQ-001·005] | agent | gate | not run | 개발 서버 미실행 |
+| TC-242 | FL-004-project-footprint e2 | 흐름 이동을 확인한다: B e2@-->\|프로젝트별\| C[프로젝트 목록<br/>풋프린트 크기순<br/>REQ-001·005] | agent | gate | pass | Chromium tests/browser_walk.mjs: 분기·화면 이동 응답 주입 |
 | TC-243 | FL-004-project-footprint e3 | 흐름 이동을 확인한다: B e3@-->\|봇별\| D[봇 목록<br/>홈 크기·연결 프로젝트<br/>REQ-002·003·004] | agent | gate | pass | 개발 서버 426d823, tests/browser_walk.mjs: 실제 봇 목록의 홈 크기와 프로젝트 연결 |
-| TC-244 | FL-004-project-footprint e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | not run | 개발 서버 미실행 |
-| TC-245 | FL-004-project-footprint e5 | 흐름 이동을 확인한다: DB e5@==> D | agent | gate | not run | 개발 서버 미실행 |
+| TC-244 | FL-004-project-footprint e4 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e4@==> C | agent | gate | pass | tests/test_contracts.py: 임시 DB 값이 실제 HTTP 응답으로 전달됨 |
+| TC-245 | FL-004-project-footprint e5 | 흐름 이동을 확인한다: DB e5@==> D | agent | gate | pass | tests/test_contracts.py: 봇 DB와 실제 HTTP 응답 |
 | TC-246 | FL-004-project-footprint e6 | 흐름 이동을 확인한다: C e6@--> E[프로젝트 하나 누르기] | agent | gate | pass | 개발 서버 ed6e954, tests/browser_walk.mjs: 실제 프로젝트 목록에서 프로젝트 선택 |
 | TC-247 | FL-004-project-footprint e7 | 흐름 이동을 확인한다: E e7@--> F[풋프린트 경로 목록<br/>작업공간·repository.git<br/>대화 기록 크기<br/>REQ-005·016] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-248 | FL-004-project-footprint e8 | 흐름 이동을 확인한다: F e8@--> G{보관된 작업공간<br/>펼치기?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
@@ -267,9 +267,9 @@
 | TC-252 | FL-004-project-footprint e12 | 흐름 이동을 확인한다: I e12@--> J[폴더 보기로<br/>FL-005] | agent | gate | pass | 개발 서버 9c1a73b, tests/browser_walk.mjs: 프로젝트 경로에서 폴더로 이동 |
 | TC-253 | FL-004-project-footprint e13 | 흐름 이동을 확인한다: D e13@--> K[봇 하나 누르기] | agent | gate | pass | 개발 서버 652e443, tests/browser_walk.mjs: 실제 봇을 눌러 홈 폴더 열기 |
 | TC-254 | FL-004-project-footprint e14 | 흐름 이동을 확인한다: K e14@--> J | agent | gate | pass | 개발 서버 652e443, tests/browser_walk.mjs: 실제 봇을 눌러 홈 폴더 열기 |
-| TC-255 | FL-004-project-footprint e15 | 흐름 이동을 확인한다: C e15@--> L[귀속 불명 그룹<br/>크기만<br/>REQ-006] | agent | gate | not run | 개발 서버 미실행 |
-| TC-256 | FL-004-project-footprint e16 | 흐름 이동을 확인한다: J e16@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
-| TC-257 | FL-004-project-footprint e17 | 흐름 이동을 확인한다: L e17@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-255 | FL-004-project-footprint e15 | 흐름 이동을 확인한다: C e15@--> L[귀속 불명 그룹<br/>크기만<br/>REQ-006] | agent | gate | pass | Chromium tests/browser_walk.mjs: 귀속 불명 이름·크기만 표시, 응답 주입 |
+| TC-256 | FL-004-project-footprint e16 | 흐름 이동을 확인한다: J e16@--> Z([끝]) | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (실제 임시 서버) |
+| TC-257 | FL-004-project-footprint e17 | 흐름 이동을 확인한다: L e17@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 귀속 불명 이름·크기만 표시, 응답 주입 |
 | TC-258 | FL-005-browse-preview e1 | 흐름 이동을 확인한다: A([폴더 열기]) e1@--> B{열람 루트 안이고<br/>밖을 가리키지 않나?<br/>REQ-015} | agent | gate | not run | 개발 서버 미실행 |
 | TC-259 | FL-005-browse-preview e2 | 흐름 이동을 확인한다: B e2@-->\|아니오\| X[열 수 없는 경로] | agent | gate | pass | 개발 서버 ca38bef, tests/browser_walk.mjs: 외부 링크 접근의 404와 화면 안내 |
 | TC-260 | FL-005-browse-preview e3 | 흐름 이동을 확인한다: B e3@-->\|예\| C{대화 기록 폴더?<br/>REQ-016} | agent | gate | not run | 개발 서버 미실행 |
@@ -282,12 +282,12 @@
 | TC-267 | FL-005-browse-preview e10 | 흐름 이동을 확인한다: F e10@-->\|이미지\| H[이미지 미리보기<br/>REQ-012] | agent | gate | pass | 개발 서버 5b3a52a, tests/browser_walk.mjs: 실제 경로·이미지 미리보기 |
 | TC-268 | FL-005-browse-preview e11 | 흐름 이동을 확인한다: F e11@-->\|아니오\| I[이름·크기·<br/>변경 시각만<br/>REQ-013] | agent | gate | not run | 개발 서버 미실행 |
 | TC-269 | FL-005-browse-preview e12 | 흐름 이동을 확인한다: G e12@--> Z([끝, 바꾸기·내려받기 없음<br/>REQ-017]) | agent | gate | pass | 개발 서버 652e443, tests/browser_walk.mjs 및 tests/test_contracts.py: 텍스트 읽기 전용과 POST 405 |
-| TC-270 | FL-005-browse-preview e13 | 흐름 이동을 확인한다: H e13@--> Z | agent | gate | not run | 개발 서버 미실행 |
-| TC-271 | FL-005-browse-preview e14 | 흐름 이동을 확인한다: I e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-270 | FL-005-browse-preview e13 | 흐름 이동을 확인한다: H e13@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (실제 임시 서버) |
+| TC-271 | FL-005-browse-preview e14 | 흐름 이동을 확인한다: I e14@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
 | TC-272 | FL-005-browse-preview e15 | 흐름 이동을 확인한다: X e15@--> Z | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 열 수 없는 경로의 안내 표시 |
 | TC-273 | FL-005-browse-preview e16 | 흐름 이동을 확인한다: Y e16@--> Z | agent | gate | pass | 개발 서버 d9834d3, tests/browser_walk.mjs: 대화 기록을 크기만 표시 |
 | TC-274 | FL-006-alert-history e1 | 흐름 이동을 확인한다: A([경고 화면 열기]) e1@--> B[열린 경고<br/>등급·시작·지금 값] | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
-| TC-275 | FL-006-alert-history e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | not run | 개발 서버 미실행 |
+| TC-275 | FL-006-alert-history e2 | 흐름 이동을 확인한다: DB[(대시보드 DB)] e2@==> B | agent | gate | pass | tests/test_contracts.py: 임시 DB 값이 실제 HTTP 응답으로 전달됨 |
 | TC-276 | FL-006-alert-history e3 | 흐름 이동을 확인한다: B e3@--> C[지난 90일 경고 이력<br/>발생·해소·최고값<br/>REQ-046] | agent | gate | pass | Chromium tests/browser_walk.mjs: 경고 시각·값·오류와 추이 이동 응답 주입 |
 | TC-277 | FL-006-alert-history e4 | 흐름 이동을 확인한다: C e4@--> D{이력이 있나?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-278 | FL-006-alert-history e5 | 흐름 이동을 확인한다: D e5@-->\|없음\| E[경고 없음 표시] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
@@ -296,29 +296,29 @@
 | TC-281 | FL-006-alert-history e8 | 흐름 이동을 확인한다: G e8@--> H{실패 서비스가<br/>있나?} | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-282 | FL-006-alert-history e9 | 흐름 이동을 확인한다: H e9@-->\|없음\| I[없음 표시] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
 | TC-283 | FL-006-alert-history e10 | 흐름 이동을 확인한다: H e10@-->\|있음\| J[이름·실패 시각만<br/>경고는 열지 않음] | agent | gate | pass | Chromium tests/browser_walk.mjs: 화면 상태와 링크, 응답 주입 |
-| TC-284 | FL-006-alert-history e11 | 흐름 이동을 확인한다: E e11@--> Z([끝]) | agent | gate | not run | 개발 서버 미실행 |
-| TC-285 | FL-006-alert-history e12 | 흐름 이동을 확인한다: F e12@--> Z | agent | gate | not run | 개발 서버 미실행 |
-| TC-286 | FL-006-alert-history e13 | 흐름 이동을 확인한다: I e13@--> Z | agent | gate | not run | 개발 서버 미실행 |
-| TC-287 | FL-006-alert-history e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | not run | 개발 서버 미실행 |
+| TC-284 | FL-006-alert-history e11 | 흐름 이동을 확인한다: E e11@--> Z([끝]) | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
+| TC-285 | FL-006-alert-history e12 | 흐름 이동을 확인한다: F e12@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
+| TC-286 | FL-006-alert-history e13 | 흐름 이동을 확인한다: I e13@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
+| TC-287 | FL-006-alert-history e14 | 흐름 이동을 확인한다: J e14@--> Z | agent | gate | pass | Chromium tests/browser_walk.mjs: 마지막 화면과 해당 이동 확인 (응답 주입) |
 | TC-288 | FL-007-collector e1 | 흐름 이동을 확인한다: A1([타이머]) e1@--> A2[호스트 표본 읽기<br/>/proc·PSI·statvfs<br/>네트워크<br/>REQ-020·029] | agent | gate | pass | 개발 서버 ff0236a, 1분 예약 실행에서 호스트·PSI·네트워크 표본 확인 |
 | TC-289 | FL-007-collector e2 | 흐름 이동을 확인한다: A2 e2@--> A3[프로세스 cwd로<br/>작업공간 귀속<br/>environ 안 읽음<br/>REQ-021·022·023] | agent | gate | pass | 개발 서버 ff0236a, 실제 수집 표본과 tests/test_usage.py: cwd 귀속, environ 미접근 |
-| TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | not run | 개발 서버 미실행 |
+| TC-290 | FL-007-collector e3 | 흐름 이동을 확인한다: A3 e3@--> A4[경고 규칙 평가<br/>REQ-040·041·042] | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
 | TC-291 | FL-007-collector e4 | 흐름 이동을 확인한다: B1([타이머]) e4@--> B2[Orca 목록 갱신<br/>5분, REQ-008] | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 Orca 목록 5분 간격 두 번 |
 | TC-292 | FL-007-collector e5 | 흐름 이동을 확인한다: B2 e5@--> B3[실패 서비스·<br/>정리 기록 읽기<br/>5분, REQ-030·032] | agent | gate | pass | 개발 서버 ff0236a, 자연 실행된 catalog·units·cleanup 작업의 같은 5분 슬롯 확인 |
 | TC-293 | FL-007-collector e6 | 흐름 이동을 확인한다: B1 e6@--> B4[폴더 크기 측정<br/>30분, 낮은 I/O<br/>REQ-025] | agent | gate | pass | 자연 예약 크기 작업, tests/size_priority_run.py: nice 19·idle I/O |
 | TC-294 | FL-007-collector e7 | 흐름 이동을 확인한다: C1([타이머]) e7@--> C2[1시간 평균·최대<br/>집계, REQ-024] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 자연 예약 시간 집계, 원본 30개의 평균·최대와 일치 |
 | TC-295 | FL-007-collector e8 | 흐름 이동을 확인한다: C2 e8@--> C3[소진 예상일<br/>다시 계산<br/>REQ-043] | agent | gate | pass | 개발 서버 ff0236a, 21:05 UTC 시간 집계 뒤 디스크 예상 작업 자연 실행 |
-| TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | not run | 개발 서버 미실행 |
+| TC-296 | FL-007-collector e9 | 흐름 이동을 확인한다: C1 e9@--> C4[보관 기간 지난<br/>표본 지우기<br/>1일, REQ-024] | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
 | TC-297 | FL-007-collector e10 | 흐름 이동을 확인한다: A2 e10@==> DB | agent | gate | pass | 개발 서버 ff0236a, 임시 DB에 실제 호스트 수집 표본 저장 |
 | TC-298 | FL-007-collector e11 | 흐름 이동을 확인한다: A3 e11@==> DB | agent | gate | pass | 개발 서버 ff0236a, 임시 DB에 실제 작업공간별 자원 표본 저장 |
-| TC-299 | FL-007-collector e12 | 흐름 이동을 확인한다: A4 e12@==> DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-299 | FL-007-collector e12 | 흐름 이동을 확인한다: A4 e12@==> DB | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
 | TC-300 | FL-007-collector e13 | 흐름 이동을 확인한다: B2 e13@==> DB | agent | gate | pass | 개발 서버 ff0236a, tests/catalog_schedule_run.py: 임시 목록의 카탈로그 DB 반영 |
 | TC-301 | FL-007-collector e14 | 흐름 이동을 확인한다: B3 e14@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 실행에서 실패 서비스·정리 기록의 임시 DB 반영 |
 | TC-302 | FL-007-collector e15 | 흐름 이동을 확인한다: B4 e15@==> DB | agent | gate | pass | 개발 서버 ff0236a, 실제 30분 예약 측정의 /tmp partial과 폴더 상태가 임시 DB에 저장 |
 | TC-303 | FL-007-collector e16 | 흐름 이동을 확인한다: DB e16@==> C2 | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 작업에서 임시 DB의 원본 표본으로 시간 집계 |
 | TC-304 | FL-007-collector e17 | 흐름 이동을 확인한다: C2 e17@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 시간 집계의 평균·최대가 임시 DB에 저장 |
 | TC-305 | FL-007-collector e18 | 흐름 이동을 확인한다: C3 e18@==> DB | agent | gate | pass | 개발 서버 ff0236a, 자연 예약 디스크 예상 결과가 임시 DB에 저장 |
-| TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | not run | 개발 서버 미실행 |
+| TC-306 | FL-007-collector e19 | 흐름 이동을 확인한다: C4 e19@==>\|delete\| DB | agent | gate | pass | tests/test_schedule.py: 예약 시각 모의, 임시 DB 정리와 경고 기록 |
 | TC-307 | FL-007-collector e20 | 흐름 이동을 확인한다: A2 e20@-->\|읽기 실패\| A5([빈 구간으로 남김<br/>REQ-027]) | agent | gate | not run | 개발 서버 미실행 |
 
 ## 기기·접근 조합

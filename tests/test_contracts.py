@@ -40,6 +40,16 @@ class ContractTests(unittest.TestCase):
                 if '/api/image/' not in path: self.assertIsInstance(json.loads(b),dict)
                 else:self.assertEqual(r.getheader('Content-Disposition'),'inline');self.assertIn('sandbox',r.getheader('Content-Security-Policy'));self.assertTrue(b.startswith(b'\x89PNG\r\n\x1a\n'))
         listing=json.loads(self.request('/api/browse/w?path=')[1]);self.assertNotIn('token.json',[x['name'] for x in listing['entries']])
+    def test_database_values_reach_read_api(self):
+        db=storage.connect(self.db);now=int(time.time())
+        db.execute("INSERT INTO alert(rule_id,level,opened_at,threshold,peak_value,last_value) VALUES ('cpu_busy_pct','warning',?,85,90,88)",(now,));db.execute("INSERT INTO bot(bot_id,slug,name,home_path,linked_repo_id,first_seen_at,last_seen_at) VALUES ('b','b','Bot',?,'r',1,1)",(str(Path(self.tmp.name)/'bot'),));db.commit();db.close()
+        summary=json.loads(self.request('/api/summary')[1]);self.assertEqual(summary['cards']['cpu']['busyPct'],10);self.assertEqual(summary['openAlerts'][0]['lastValue'],88)
+        disk=json.loads(self.request('/api/disk')[1]);self.assertEqual(disk['usage']['usedPct'],20)
+        metrics=json.loads(self.request('/api/metrics?range=1h&group=cpu')[1]);self.assertIn(10,metrics['series'][0]['v'])
+        projects=json.loads(self.request('/api/projects')[1]);self.assertEqual(projects['items'][0]['name'],'Project')
+        bots=json.loads(self.request('/api/bots')[1]);self.assertEqual(bots['items'][0]['name'],'Bot');self.assertEqual(bots['items'][0]['linkedProject']['name'],'Project')
+        alerts=json.loads(self.request('/api/alerts')[1]);self.assertEqual(alerts['open'][0]['lastValue'],88)
+
     def test_invalid_input_missing_and_hidden(self):
         cases=[('/api/metrics?range=bad&group=cpu',400,'invalid_param'),('/api/metrics?range=1h&group=bad',400,'invalid_param'),('/api/usage?range=1h&sort=bad',400,'invalid_param'),('/api/usage/xyz?range=1h',400,'invalid_param'),('/api/usage/42?range=1h',404,'not_found'),('/api/projects/missing',404,'not_found'),('/api/browse/w?path=../x',400,'invalid_param'),('/api/preview/w?path=token.json',404,'path_unavailable'),('/api/preview/w?path=missing',404,'path_unavailable'),('/api/image/w?path=hello.txt',415,'not_previewable'),('/api/alerts?limit=0',400,'invalid_param')]
         for path,status,code in cases:

@@ -332,7 +332,7 @@ try {
  await call('Fetch.disable');override=null;
  const unassigned=[{label:'item202-history',path:'~/history',bytes:100,status:'ok'},{label:'chat-scratch',path:'~/.config/orca/chat-scratch',bytes:200,status:'ok'}];
  override={status:200,body:{...projects,catalogAsOf:new Date(Date.now()-11*60000).toISOString(),unattributed:{...projects.unattributed,items:unassigned}}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
- await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('item202-history') && document.querySelector('#view').textContent.includes('chat-scratch') && document.querySelector('#view').textContent.includes('11분 전 기준')");
+ await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('item202-history') && document.querySelector('#view').textContent.includes('chat-scratch') && document.querySelector('#view').textContent.includes('100B') && document.querySelector('#view').textContent.includes('200B') && document.querySelector('#view').textContent.includes('11분 전 기준')");
  if(await evaluate("Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent.includes('chat-scratch'))"))throw Error('unassigned history became browsable');
  await call('Fetch.disable');override=null;
  const exampleProjects={...projects,items:[{...project,name:'큰 프로젝트',footprintBytes:2000,botNames:['담당 봇']},{...project,repoId:'second',name:'작은 프로젝트',footprintBytes:1000,botNames:[]}]};

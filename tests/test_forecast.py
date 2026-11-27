@@ -9,6 +9,8 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(result['status'],'ok')
         self.assertAlmostEqual((result['eta_90_at']-now)/86400,62)
         self.assertEqual(forecast(points[-3:],now,19,90)['status'],'insufficient_history')
+        self.assertEqual(forecast([(0,10),(3*86400-1,13)],3*86400,13,100)['status'],'insufficient_history')
+        self.assertEqual(forecast([(0,10),(3*86400,13)],3*86400,13,100)['status'],'ok')
         self.assertEqual(forecast([(t,20) for t,_ in points],now,19,90)['status'],'not_growing')
         self.assertEqual(forecast([],now,81,90)['status'],'already_over')
 
