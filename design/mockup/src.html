@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
-/* 배치: 휴대폰은 한 열 + 아래 탭, 1024px 이상은 왼쪽 메뉴 + 본문 두 열. 색은 design/tokens.resolver.json(Carbon g10/g100 + CORTHEX + 프로젝트 상태색)에서 생성 */
+/* 방향 A 카드(사용자님 선택 2026-11-27). 배치: 휴대폰은 한 열 + 아래 탭, 1024px 이상은 왼쪽 메뉴 + 본문 두 열. 색은 design/tokens.resolver.json(Carbon g10/g100 + CORTHEX + 프로젝트 상태색)에서 생성 */
 /*TOKENS*/
 :root{
   --font-sans: var(--corthex-font-family-sans);
@@ -133,20 +133,6 @@ a.row:hover{background:var(--layer-hover-01)}
 .kv dt{color:var(--text-secondary)}
 .kv dd{margin:0}
 
-/* 방향 B: 계기판 */
-.gauge-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle-01);text-decoration:none;color:inherit;min-height:56px}
-.gauge-row:last-child{border-bottom:0}
-.gauge-row .lab{font-size:14px}
-.gauge-row .v{text-align:right;font-weight:600}
-.gauge{position:relative;height:14px;border-radius:7px;background:var(--layer-accent-01)}
-.gauge .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--dash-chart-line)}
-.gauge .tick{position:absolute;top:-4px;bottom:-4px;width:2px}
-.gauge .tick.w{background:var(--dash-chart-threshold-warning)}
-.gauge .tick.c{background:var(--dash-chart-threshold-critical)}
-.sentence{font-size:20px;font-weight:600;line-height:1.4}
-.stackbar{display:flex;height:28px;border-radius:var(--r-box);overflow:hidden;gap:2px}
-.stackbar span{display:block;height:100%}
-
 /* 표 */
 .tbl-wrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -180,12 +166,7 @@ td.r,th.r{text-align:right}
 
 <div class="mock" role="region" aria-label="목업 도구">
   <span class="tag">목업 · 예시 값</span>
-  <span class="seg" role="group" aria-label="디자인 방향">
-    <button type="button" id="dirA" aria-pressed="true">방향 A 카드</button>
-    <button type="button" id="dirB" aria-pressed="false">방향 B 계기판</button>
-  </span>
   <label for="stateSel">상태 <select id="stateSel"></select></label>
-  <span class="helper" id="dirNote"></span>
 </div>
 
 <div class="head">
@@ -311,8 +292,6 @@ const STATES = {
   alerts:[['normal','보통'],['empty','경고·실패 없음'],['loading','불러오는 중']],
   collector:[['normal','보통'],['job-error','작업 오류 1개'],['loading','불러오는 중']],
 };
-let dir = 'A';
-try { dir = localStorage.getItem('mockDir') || 'A'; } catch(e) {}
 const stateFor = {};
 const route = () => { const h = (location.hash||'').slice(1); return STATES[h] ? h : 'status'; };
 
@@ -386,19 +365,6 @@ V.status = st => {
     ['압박 PSI', empty?'—':'4.1%', empty?'값 없음':'CPU 4.1 · 메모리 0 · I/O&nbsp;0', 'ok', spark.psi, 30, 25, '#resources'],
     ['부하 평균', empty?'—':'4.45', empty?'값 없음':'1·5·15분 4.28 · 3.70 · 4.45 (6코어)', null, spark.load, 8, null, '#resources'],
   ];
-  if (dir==='B') {
-    const rowsB = [
-      ['CPU 사용률', 12.4, 100, [85,95], '12.4%'], ['가용 메모리', memPct, 100, [15,8], `${memPct}%`, true], ['디스크 /', 37, 100, [80,90], '37%'],
-      ['CPU 압박', 4.1, 100, [25,50], '4.1%'], ['메모리 압박', 0, 100, [10,null], '0%'], ['CPU steal', 0.2, 100, [10,25], '0.2%'],
-    ];
-    return `<div class="stack">${st==='refresh-failed'?staleBar('22:02 값 · 4분 동안 새로 읽지 못함'):''}
-      <section class="panel"><div class="sentence">${pill(lv, LV[lv])} ${esc(why)}</div><div class="helper" style="margin-top:6px">22:06 기준 · 세로 눈금은 주의(주황)·위험(빨강) 기준</div></section>
-      ${alerts}
-      <section class="panel" aria-labelledby="gg"><h2 id="gg">기준까지 얼마나 남았나</h2><div class="rows">
-      ${rowsB.map(([l,v,mx,[w,c],t,inv]) => `<a class="gauge-row" href="#${l.startsWith('디스크')?'disk':'resources'}"><span class="lab">${l}</span><span class="gauge" aria-hidden="true"><span class="fill" style="width:${empty?0:v/mx*100}%"></span>${w!=null?`<span class="tick w" style="left:${w/mx*100}%"></span>`:''}${c!=null?`<span class="tick c" style="left:${c/mx*100}%"></span>`:''}</span><span class="v num">${empty?'—':t}</span></a>`).join('')}
-      </div><p class="note">가용 메모리는 낮을수록 위험합니다(주의 15%, 위험 8%).</p></section>
-      <a class="back" href="#collector">수집기 상태 보기</a></div>`;
-  }
   return `<div class="stack">${st==='refresh-failed'?staleBar('22:02 값 · 4분 동안 새로 읽지 못함'):''}
     <section class="verdict ${lv}" aria-live="polite"><div class="big"><span class="num" aria-hidden="true">${{ok:'●',warning:'▲',critical:'■',unknown:'?'}[lv]}</span> ${LV[lv]}</div><div class="why">${why}</div>${stale?'<a href="#collector">수집기 상태 보기</a>':''}</section>
     ${alerts}
@@ -463,16 +429,6 @@ V.disk = st => {
   const cleanup = cleaned
     ? `<dl class="kv"><dt>마지막 정리</dt><dd class="num">11-29 04:00 · 지운 양 <b>2.0GB</b></dd><dt>내역</dt><dd class="num">/tmp 412개 1.5GB · 캐시 2개 0.5GB · 작업공간 1개</dd><dt>다음 정리</dt><dd>이틀마다 04:00 (12-01 예정)</dd></dl>`
     : `<p style="margin:0">${pill('unknown','아직 실제 정리 없음')} 첫 정리 11-29 04:00&nbsp;예정</p><p class="helper num" style="margin:6px 0 0">시험 실행 11-27 22:14 · 지울 예정 1.1GB</p>`;
-  if (dir==='B') {
-    return `<div class="stack"><h1 class="title">디스크</h1>
-      <section class="panel"><div class="sentence">${pill('ok','괜찮음')} 90GB 중 ${used}GB 사용, 여유 ${90-used-0}GB</div>
-      <div style="margin-top:14px" class="gauge" aria-hidden="true"><span class="fill" style="width:${pct}%"></span><span class="tick w" style="left:80%"></span><span class="tick c" style="left:90%"></span>${pending?'':'<span class="tick" style="left:90%;background:var(--text-primary);top:-8px;bottom:-8px;width:2px"></span>'}</div>
-      <div class="legend"><span class="num">지금 ${pct}%</span><span><i style="background:var(--dash-chart-threshold-warning)"></i>주의 80%</span><span><i style="background:var(--dash-chart-threshold-critical)"></i>위험 90%</span></div>
-      <div style="margin-top:10px">${forecast}</div></section>
-      <section class="panel"><h2>무엇이 쓰나 · ${used}GB</h2><div class="stackbar" aria-hidden="true">${brk.map(([l,b,c])=>`<span style="flex:${b};background:var(${c})"></span>`).join('')}</div>
-      <div class="rows" style="margin-top:8px">${brk.map(([l,b,c])=>`<div class="row" style="min-height:44px"><span class="name"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(${c});margin-right:8px"></i>${l}</span><span class="right num">${fmtB(b)} · ${Math.round(b/tot*100)}%</span></div>`).join('')}</div></section>
-      <section class="panel"><h2>마지막 서버 정리</h2>${cleanup}</section></div>`;
-  }
   return `<div class="stack"><h1 class="title">디스크</h1>
     <section class="panel"><div class="bigline"><span class="v num">${pct}%</span><span class="muted num">사용 ${used}GB / 90GB · 여유 ${57+33-used}GB · inode 4%</span></div>
     <div class="bar" style="margin:12px 0 10px" aria-hidden="true"><span style="width:${pct}%"></span></div>${forecast}
@@ -558,7 +514,6 @@ V.collector = st => {
 };
 
 // ---------- 그리기 ----------
-const DIR_SCREENS = ['status','disk'];
 function render() {
   const r = route();
   const st = stateFor[r] || STATES[r][0][0];
@@ -568,17 +523,11 @@ function render() {
   document.getElementById('tabs').innerHTML = navHtml(r);
   const sel = document.getElementById('stateSel');
   sel.innerHTML = STATES[r].map(([k,l]) => `<option value="${k}" ${k===st?'selected':''}>${l}</option>`).join('');
-  document.getElementById('dirA').setAttribute('aria-pressed', dir==='A');
-  document.getElementById('dirB').setAttribute('aria-pressed', dir==='B');
-  document.getElementById('dirNote').textContent = DIR_SCREENS.includes(r) ? '' : '방향 B는 상태·디스크 화면만 그렸습니다';
   document.getElementById('asof').textContent = st==='stale' ? '22:02 값 · 4분 동안 새 값 없음' : '11-27 22:06 기준 · 30초마다 갱신';
   drawCharts();
   const wt = document.getElementById('wrapT'); if (wt) wt.addEventListener('change', () => document.getElementById('codeBox').classList.toggle('wrap', wt.checked));
 }
 document.getElementById('stateSel').addEventListener('change', e => { stateFor[route()] = e.target.value; render(); });
-const setDir = d => { dir = d; try { localStorage.setItem('mockDir', d); } catch(e) {} render(); };
-document.getElementById('dirA').addEventListener('click', () => setDir('A'));
-document.getElementById('dirB').addEventListener('click', () => setDir('B'));
 document.getElementById('view').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.range) { rSel = t.dataset.range; render(); }
