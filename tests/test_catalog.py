@@ -78,3 +78,16 @@ class CatalogTests(unittest.TestCase):
                 db.execute("INSERT INTO folder_size(path,category,owner_repo_id,workspace_id,bytes,status) VALUES (?,'workspace','r',?,100,'ok')",(str(work),db.execute('SELECT workspace_id FROM workspace').fetchone()[0]));db.commit()
                 detail=catalog_api.project(db,'r')
             self.assertEqual(detail['footprintBytes'],size+100);self.assertIn('claude_sessions',[x['kind'] for x in detail['paths']]);db.close()
+
+    def test_three_workspaces_and_bare_are_separate_project_paths(self):
+        from dashboard import catalog_api
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'workspaces';base.mkdir();db=storage.initialize(Path(d)/'db')
+            repo=[dict(id='r',path=str(base),displayName='marong2',kind='git')];items=[]
+            for i in range(3):
+                path=base/f'work-{i}';path.mkdir()
+                items.append(dict(id=f'w{i}',repoId='r',hostId='local',path=str(path),displayName=f'work-{i}',isBare=False))
+            bare=base/'repository.git';bare.mkdir();items.append(dict(id='bare',repoId='r',hostId='local',path=str(bare),isBare=True))
+            catalog.refresh(db,100,repo,items,[],{},allowed_roots=[base]);detail=catalog_api.project(db,'r')
+            self.assertEqual(sum(x['kind']=='workspace' for x in detail['paths']),3)
+            self.assertEqual(sum(x['kind']=='bare_repo' for x in detail['paths']),1);db.close()
