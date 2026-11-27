@@ -23,7 +23,7 @@ try {
  let page;
  for(let i=0;i<100;i++){try{const list=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();page=list.find(x=>x.type==='page');if(page)break}catch{}await delay(100);if(i===99)throw Error('browser did not start')}
  const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
- let next=0, override=null,heldRequest=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override;if(data?.hold){heldRequest=msg.params.requestId;return}if(data&&(!data.match||msg.params.request.url.includes(data.match))){call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}else call('Fetch.continueRequest',{requestId:msg.params.requestId}).catch(()=>{})}});
+ let next=0, override=null,heldRequest=null;const pending=new Map();ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const [resolve,reject]=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(Error(msg.error.message)):resolve(msg.result)}else if(msg.method==='Fetch.requestPaused'){const data=override?.byUrl?Object.entries(override.byUrl).find(([key])=>msg.params.request.url.includes(key))?.[1]:override;if(data?.hold){heldRequest=msg.params.requestId;return}if(data&&(!data.match||msg.params.request.url.includes(data.match))){call('Fetch.fulfillRequest',{requestId:msg.params.requestId,responseCode:data.status,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(data.body)).toString('base64')}).catch(()=>{})}else call('Fetch.continueRequest',{requestId:msg.params.requestId}).catch(()=>{})}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}))});
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
@@ -77,11 +77,14 @@ try {
  if(sortedSizes.some((n,i)=>i && sortedSizes[i-1]<n))throw Error('folder size sorting failed');
  await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/README.md');await waitFor("document.querySelector('#view h1')?.textContent==='README.md'");
  const previewApi=await (await fetch(url+'/api/preview/'+encodeURIComponent(work.workspaceId)+'?path=README.md')).json();if(previewApi.kind!=='text')throw Error('README preview not text');const firstLine=previewApi.text.split('\n')[0];if(await evaluate("document.querySelector('#view .code li')?.textContent")!==firstLine)throw Error('preview does not match API');
+ if(!await evaluate(`!!document.querySelector('#view .code ol') && document.querySelector('#view').textContent.includes(bytes(${previewApi.bytes}))`))throw Error('text preview lacks line numbers or size');
  if(await evaluate("!!document.querySelector('#view a[download], #view button[data-delete], #view button[data-save]') || Array.from(document.querySelectorAll('#view button,#view a')).some(e=>/삭제|저장|내려받기/.test(e.textContent))"))throw Error('preview exposes a write or download action');
  await clickHref('#browse/'+encodeURIComponent(work.workspaceId));
  for(const folder of ['docs','docs/12-qa','docs/12-qa/runs','docs/12-qa/runs/2026-11-27-preview-2'])await clickHref('#browse/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent(folder));
- await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent('docs/12-qa/runs/2026-11-27-preview-2/status-393.png'));
+ await clickHref('#preview/'+encodeURIComponent(work.workspaceId)+'/'+encodeURIComponent('docs/12-qa/runs/2026-11-27-preview-2/status-1366.png'));
  await waitFor("document.querySelector('#view img')?.complete && document.querySelector('#view img').naturalWidth>0");
+ if(await evaluate("document.querySelector('#view img').getBoundingClientRect().width > document.querySelector('#view').getBoundingClientRect().width || document.documentElement.scrollWidth>document.documentElement.clientWidth"))throw Error('image preview overflows the viewport');
+ if(await evaluate("!!document.querySelector('#view a[download]') || Array.from(document.querySelectorAll('#view button,#view a')).some(e=>/삭제|저장|내려받기/.test(e.textContent))"))throw Error('image preview exposes a write or download action');
 
  await clickHref('#alerts');await waitFor("document.querySelector('#view h1')?.textContent==='경고'");
  await clickHref('#status');await waitFor("document.querySelector('#view .verdict') !== null");await clickHref('#collector');await waitFor("document.querySelector('#view h1')?.textContent==='수집기 상태'");
@@ -175,6 +178,15 @@ try {
   await call('Fetch.disable');override=null;
  }
  console.log('PASS: injected initial and background errors across 10 screen types');
+ const loadingCounts=[8,8,6,7,6,10,11,4,11];
+ for(const [[route,endpoint,condition],expected] of failures.slice(1).map((item,i)=>[item,loadingCounts[i]])){
+  await evaluate('ready=false');heldRequest=null;override={hold:true};await call('Fetch.enable',{patterns:[{urlPattern:'*'+endpoint+'*'}]});
+  await evaluate(`navigate(${JSON.stringify(route)})`);
+  await waitFor(`document.querySelectorAll('#view .skel').length===${expected}`);
+  for(let i=0;i<100&&!heldRequest;i++)await delay(100);if(!heldRequest)throw Error('loading request was not held: '+route);
+  override=null;await call('Fetch.continueRequest',{requestId:heldRequest});heldRequest=null;await call('Fetch.disable');await waitFor(condition);
+ }
+ console.log('PASS: nine additional loading layouts');
  for(const [route,endpoint,condition] of failures.slice(1)){
   console.log('preparing-case',route);
   await evaluate('resourcesCache={series:null,usage:null};alertsCache={alerts:null,services:null};ready=false');
@@ -187,8 +199,15 @@ try {
  const nowForGap=Date.now(),gapTimes=Array.from({length:9},(_,i)=>new Date(nowForGap-(8-i)*60000).toISOString());
  const gapSeries={...resourceApi,range:'1h',series:[{...resourceApi.series[0],t:gapTimes,v:[20,30,null,null,null,null,null,40,50]}]};
  override={status:200,body:gapSeries};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics?*'}]});
- await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelectorAll('#view .chart svg polyline').length===2");
+ await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelectorAll('#view .chart svg polyline').length===2 && document.querySelector('#view .chart svg rect') && document.querySelector('#view').textContent.includes('기록 없음')");
  await call('Fetch.disable');override=null;
+ const emptyMetric={...resourceApi,range:'1h',points:0,historyStart:null,series:resourceApi.series.map(x=>({...x,t:[],v:[]}))};
+ override={byUrl:{'/api/metrics':{status:200,body:emptyMetric},'/api/usage':{status:200,body:{...usage,items:[]}}}};
+ await call('Fetch.enable',{patterns:[{urlPattern:'*/api/metrics?*'},{urlPattern:'*/api/usage?*'}]});
+ await evaluate("navigate('/resources?group=cpu&range=1h')");await waitFor("document.querySelector('#view').textContent.includes('아직 기록이 없습니다. 1분마다 쌓입니다') && document.querySelector('#view').textContent.includes('아직 표본이 없습니다')");
+ await call('Fetch.disable');override=null;
+ await evaluate("navigate('/resources?group=invalid&range=bad')");await waitFor("document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다') && document.querySelector('#view').textContent.includes('기본값(24시간·CPU)으로 보기')");
+ await evaluate(`navigate(${JSON.stringify('/resources/'+usage.items[0].bucketId+'?range=bad')})`);await waitFor("document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다')");
  const forecastExample={...diskApi,forecast:{...diskApi.forecast,status:'ok',eta90At:new Date(Date.now()+62*86400000).toISOString(),growthBytesPerDay:1000000000,level:'ok'}};
  override={status:200,body:forecastExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/disk'}]});
  await evaluate("navigate('/disk')");await waitFor("document.querySelector('#view').textContent.includes('약 62일 뒤')");
@@ -218,6 +237,26 @@ try {
  const collectorExample={...collectorApi,jobs:collectorApi.jobs.map(x=>x.job==='catalog'?{...x,lastOkAt:new Date(latest-3600000).toISOString(),lastErrorAt:new Date().toISOString(),lastErrorCode:'orca_cli_failed'}:x)};
  override={status:200,body:collectorExample};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/collector'}]});
  await evaluate("navigate('/collector')");await waitFor("Array.from(document.querySelectorAll('#view .row')).some(e=>e.textContent.includes('Orca 목록 읽기 실패') && e.textContent.includes('마지막 성공') && e.textContent.includes('60분 전'))");
+ await call('Fetch.disable');override=null;
+ const browseFixture=await (await fetch(url+'/api/browse/'+encodeURIComponent(work.workspaceId)+'?path=')).json();
+ const browsePattern='*/api/browse/'+encodeURIComponent(work.workspaceId)+'*';
+ override={status:200,body:{...browseFixture,entries:[],truncated:false}};await call('Fetch.enable',{patterns:[{urlPattern:browsePattern}]});
+ await evaluate(`navigate(${JSON.stringify('/browse/'+encodeURIComponent(work.workspaceId)+'?path=empty')})`);await waitFor("document.querySelector('#view').textContent.includes('빈 폴더입니다')");
+ override={status:200,body:{...browseFixture,entries:[],truncated:true}};await evaluate('render()');await waitFor("document.querySelector('#view').textContent.includes('항목이 많아 앞 2,000개만 보입니다')");
+ override={status:404,body:{...problem(404,'열 수 없는 경로입니다'),code:'path_unavailable'}};await evaluate(`navigate(${JSON.stringify('/browse/'+encodeURIComponent(work.workspaceId)+'?path=missing')})`);
+ await waitFor("document.querySelector('#view').textContent.includes('열 수 없는 경로입니다') && Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent==='상위 폴더로')");
+ override={status:400,body:{...problem(400,'요청 값이 올바르지 않습니다'),code:'invalid_param'}};await evaluate(`navigate(${JSON.stringify('/browse/'+encodeURIComponent(work.workspaceId)+'?path=..%2Finvalid')})`);
+ await waitFor(`document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다') && Array.from(document.querySelectorAll('#view a')).some(a=>a.textContent==='루트로' && a.getAttribute('href')===${JSON.stringify('/browse/'+encodeURIComponent(work.workspaceId))})`);
+ await call('Fetch.disable');override=null;
+ const previewPattern='*/api/preview/'+encodeURIComponent(work.workspaceId)+'*',fileRoute='/file/'+encodeURIComponent(work.workspaceId)+'?path=example';
+ const previewBase={...previewApi,name:'example',relPath:'example',modifiedAt:new Date().toISOString()};
+ override={status:200,body:{...previewBase,kind:'none',reason:'too_large',bytes:2097152}};await call('Fetch.enable',{patterns:[{urlPattern:previewPattern}]});
+ await evaluate(`navigate(${JSON.stringify(fileRoute)})`);await waitFor("document.querySelector('#view').textContent.includes('1MB가 넘어 내용을 보이지 않음') && document.querySelector('#view').textContent.includes('2.0MB')");
+ if(await evaluate("!!document.querySelector('#view a[download]') || Array.from(document.querySelectorAll('#view button,#view a')).some(e=>/삭제|저장|내려받기/.test(e.textContent))"))throw Error('large-file view exposes a write or download action');
+ override={status:200,body:{...previewBase,kind:'none',reason:'binary',bytes:42}};await evaluate('render()');await waitFor("document.querySelector('#view').textContent.includes('텍스트·이미지가 아니어서')");
+ override={status:200,body:{...previewBase,kind:'image',imageUrl:'/api/image/'+encodeURIComponent(work.workspaceId)+'?path=missing-image.png'}};await evaluate('render()');await waitFor("document.querySelector('#view').textContent.includes('이미지를 보일 수 없습니다')");
+ override={status:404,body:{...problem(404,'열 수 없는 경로입니다'),code:'path_unavailable'}};await evaluate(`navigate(${JSON.stringify(fileRoute)})`);await waitFor("document.querySelector('#view').textContent.includes('열 수 없는 경로입니다') && document.querySelector('#view a')");
+ override={status:400,body:{...problem(400,'요청 값이 올바르지 않습니다'),code:'invalid_param'}};await evaluate(`navigate(${JSON.stringify(fileRoute)})`);await waitFor("document.querySelector('#view').textContent.includes('요청 값이 올바르지 않습니다')");
  await call('Fetch.disable');override=null;
  override={status:200,body:{...projects,items:[]}};await call('Fetch.enable',{patterns:[{urlPattern:'*/api/projects'}]});
  await evaluate("navigate('/projects')");await waitFor("document.querySelector('#view').textContent.includes('아직 프로젝트 목록이 없습니다. 5분마다 Orca에서 읽습니다')");
