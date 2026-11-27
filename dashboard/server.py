@@ -94,9 +94,10 @@ class Handler(BaseHTTPRequestHandler):
             self.problem(500,'internal')
     def route(self):
         parsed=urlsplit(self.path)
-        if parsed.path in ('/','/app.js'):
-            asset=Path(__file__).resolve().parent.parent/'web'/('index.html' if parsed.path=='/' else 'app.js')
-            self.send_body(200,asset.read_bytes(),'text/html; charset=utf-8' if parsed.path=='/' else 'text/javascript; charset=utf-8',{'Content-Security-Policy':"default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}); return
+        page=parsed.path=='/' or bool(re.fullmatch(r'/(?:resources|projects|browse|file)(?:/[A-Za-z0-9:._%-]+)?',parsed.path)) or parsed.path in ('/disk','/alerts','/collector')
+        if page or parsed.path=='/app.js':
+            asset=Path(__file__).resolve().parent.parent/'web'/('index.html' if page else 'app.js')
+            self.send_body(200,asset.read_bytes(),'text/html; charset=utf-8' if page else 'text/javascript; charset=utf-8',{'Content-Security-Policy':"default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}); return
         query=parse_qs(parsed.query,keep_blank_values=True)
         uri='file:'+quote(str(self.server.db_path),safe='/')+'?mode=ro'
         db=sqlite3.connect(uri,uri=True,timeout=2)

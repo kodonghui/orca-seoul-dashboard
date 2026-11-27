@@ -28,7 +28,7 @@ try {
  const evaluate=async expression=>{const result=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value};
  await call('Runtime.enable');
  async function waitFor(expression){for(let i=0;i<120;i++){if(await evaluate(expression))return;await delay(100)}throw Error('page state timed out: '+expression)}
- async function clickHref(href){const h=JSON.stringify(href);await waitFor(`Array.from(document.querySelectorAll('a')).some(a=>a.getAttribute('href')===${h} && a.getClientRects().length)`);await evaluate(`Array.from(document.querySelectorAll('a')).find(a=>a.getAttribute('href')===${h} && a.getClientRects().length).click()`);await waitFor(`location.hash===${h}`);await waitFor("!document.querySelector('#view .msg') && !document.querySelector('#view .panel')?.textContent.includes('불러오는 중입니다')");}
+ async function clickHref(href){const target=await evaluate(`routeUrl(${JSON.stringify(href.slice(1))})`),h=JSON.stringify(target);await waitFor(`Array.from(document.querySelectorAll('a')).some(a=>a.getAttribute('href')===${h} && a.getClientRects().length)`);await evaluate(`Array.from(document.querySelectorAll('a')).find(a=>a.getAttribute('href')===${h} && a.getClientRects().length).click()`);await waitFor(`location.pathname+location.search===${h}`);await waitFor("!document.querySelector('#view .msg') && !document.querySelector('#view .panel')?.textContent.includes('불러오는 중입니다')");}
  await call('Emulation.setDeviceMetricsOverride',{width:393,height:852,deviceScaleFactor:1,mobile:true});
  await waitFor("document.querySelector('#view .verdict') !== null");
  async function pageCheck(){if(process.env.PAGE_CHECK){const report=await evaluate(readFileSync(process.env.PAGE_CHECK,'utf8'));console.log('page-check',report.viewport.width,JSON.stringify(report.counts));if(report.counts.warn)console.log('warnings',JSON.stringify(report.issues.filter(x=>x.level==='warn').slice(0,6)));if(!report.pass)throw Error(JSON.stringify(report.issues.filter(x=>x.level==='error').slice(0,6)));}}
@@ -39,6 +39,7 @@ try {
  const detail=await (await fetch(url+'/api/projects/'+encodeURIComponent(project.repoId))).json();
  const work=detail.paths.find(x=>x.path.endsWith('/orca-seoul-dashboard/build')&&x.workspaceId);if(!work)throw Error('test workspace missing');
  await clickHref('#resources/cpu');await waitFor("document.querySelector('#view h1')?.textContent==='자원'");
+ await waitFor("!!document.querySelector('button[data-range=\"7d\"]')");await evaluate("document.querySelector('button[data-range=\"7d\"]').click()");await waitFor("location.search.includes('range=7d') && document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await call('Page.reload');await waitFor("document.querySelector('button[data-range=\"7d\"]')?.getAttribute('aria-pressed')==='true'");await evaluate('history.back()');await waitFor("location.pathname==='/resources' && !location.search.includes('range=7d')");
  const usage=await (await fetch(url+'/api/usage?range=1h')).json();if(!usage.items.length)throw Error('usage sample missing');
  const bucketHref='#bucket/'+usage.items[0].bucketId;await clickHref(bucketHref);await waitFor(`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`);
  await clickHref('#disk');await waitFor("document.querySelector('#view h1')?.textContent==='디스크'");
@@ -55,12 +56,12 @@ try {
    const checks=[['status',"document.querySelector('#view .verdict')!==null"],['resources',"document.querySelector('#view h1')?.textContent==='자원'"],['bucket/'+usage.items[0].bucketId,`document.querySelector('#view h1')?.textContent===${JSON.stringify(usage.items[0].label)}`],['disk',"document.querySelector('#view h1')?.textContent==='디스크'"],['projects',"document.querySelector('#view h1')?.textContent==='프로젝트와 봇'"],['project/'+encodeURIComponent(project.repoId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(project.name)}`],['browse/'+encodeURIComponent(work.workspaceId),`document.querySelector('#view h1')?.textContent===${JSON.stringify(work.label)}`],['preview/'+encodeURIComponent(work.workspaceId)+'/README.md',"document.querySelector('#view h1')?.textContent==='README.md'"],['alerts',"document.querySelector('#view h1')?.textContent==='경고'"],['collector',"document.querySelector('#view h1')?.textContent==='수집기 상태'"]];
    for(const width of [393,1366]){
      await call('Emulation.setDeviceMetricsOverride',{width,height:width===393?852:900,deviceScaleFactor:1,mobile:width===393});
-     for(const [route,condition] of checks){await evaluate(`location.hash=${JSON.stringify(route)}`);await waitFor(condition);await pageCheck()}
+     for(const [route,condition] of checks){await evaluate(`navigate(routeUrl(${JSON.stringify(route)}))`);await waitFor(condition);await pageCheck()}
    }
  }
  // Client-only fault injection; these do not count as real-server error responses.
  await call('Fetch.enable',{patterns:[{urlPattern:'*/api/summary'}]});
- async function injected(status,body,expected){override={status,body};await evaluate("location.hash='status';location.reload()");await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
+ async function injected(status,body,expected){override={status,body};await evaluate("location.href='/'");await waitFor(`document.querySelector('#view')?.textContent.includes(${JSON.stringify(expected)})`)}
  const problem=(status,title)=>({title,status,code:'internal',traceId:'0123456789abcdef'});
  await injected(503,problem(503,'데이터를 준비하는 중입니다'),'데이터를 준비하는 중입니다');
  await injected(421,problem(421,'이 주소로는 열 수 없습니다'),'이 주소로는 열 수 없습니다');

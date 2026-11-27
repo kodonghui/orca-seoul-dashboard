@@ -33,3 +33,10 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(server.summary(db,280)['status'],'ok')
         result=server.summary(db,281); self.assertEqual(result['status'],'unknown'); self.assertEqual(result['unknownReason'],'collector_stale')
         db.close()
+
+    def test_sitemap_paths_load_directly(self):
+        for path in ['/','/resources?range=7d&group=cpu','/resources/1','/disk','/projects','/projects/r','/browse/w?path=','/file/w?path=README.md','/alerts','/collector']:
+            with self.subTest(path=path):
+                response,body=self.req('GET',path)
+                self.assertEqual(response.status,200)
+                self.assertTrue(response.getheader('Content-Type').startswith('text/html'))
