@@ -2,6 +2,8 @@
 
 Serves: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-016
 
+Screens: SCR-005, SCR-006, SCR-007 (07단계 사이트맵)
+
 ```mermaid
 ---
 config:
