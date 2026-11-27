@@ -51,7 +51,10 @@ chmod 644 "$new_config"
 /usr/sbin/nft -c -f "$transaction"
 /usr/sbin/nft -f "$transaction"
 if ! mv -f -- "$new_config" /etc/seoul-dashboard.nft; then
-  /usr/sbin/nft -f "$restore" || echo 'Failed to restore first-device firewall; stop the dashboard immediately' >&2
+  if ! /usr/sbin/nft -f "$restore"; then
+    systemctl stop seoul-dashboard.service || true
+    echo 'Failed to restore first-device firewall; dashboard stop was attempted; verify immediately' >&2
+  fi
   exit 1
 fi
 rm -f /etc/seoul-dashboard-canary
