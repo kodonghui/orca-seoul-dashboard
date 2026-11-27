@@ -1,5 +1,6 @@
 """HTTP contract boundary tests against an isolated loopback server and database."""
 import http.client
+import base64
 import json
 import tempfile
 import threading
@@ -13,7 +14,7 @@ class ContractTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); root=Path(self.tmp.name); self.db=root/'db'; work=root/'workspace';work.mkdir()
         (work/'hello.txt').write_text('hello'); (work/'secret.env').write_text('no')
-        (work/'pic.png').write_bytes(b'\x89PNG\r\n\x1a\nexample'); (work/'token.json').write_text('secret')
+        (work/'pic.png').write_bytes(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a7sAAAAASUVORK5CYII=')); (work/'token.json').write_text('secret')
         db=storage.initialize(self.db); now=int(time.time())//60*60
         db.execute("INSERT INTO project(repo_id,name,registered_path,first_seen_at,last_seen_at) VALUES ('r','Project',?,1,1)",(str(work),))
         db.execute("INSERT INTO workspace(workspace_id,kind,repo_id,path,display_name,first_seen_at,last_seen_at) VALUES ('w','worktree','r',?,'Workspace',1,1)",(str(work),))
