@@ -32,8 +32,13 @@ class UpgradeSimulation(unittest.TestCase):
             mock = root/'bin/systemctl'
             mock.write_text('''#!/bin/sh
 printf '%s\\n' "$*" >> "$TEST_LOG"
+if [ "$1" = stop ] && [ "$TEST_SCENARIO" = double_signal ] && [ -e "$TEST_LOG.signal" ]; then kill -TERM "$PPID"; fi
+if [ "$1" = show ]; then
+ count=0; [ ! -e "$TEST_LOG.count" ] || count=$(cat "$TEST_LOG.count"); count=$((count + 1)); echo "$count" > "$TEST_LOG.count"
+ if [ "$TEST_SCENARIO" = pid_change ] && [ "$count" -gt 2 ]; then echo 5678; else echo 1234; fi
+fi
 if [ "$1" = restart ]; then
- case "$TEST_SCENARIO" in fail) exit 1;; signal) kill -TERM "$PPID"; sleep 0.1;; esac
+ case "$TEST_SCENARIO" in fail) exit 1;; double_signal) touch "$TEST_LOG.signal"; kill -TERM "$PPID";; signal) kill -TERM "$PPID"; sleep 0.1;; esac
 fi
 exit 0
 '''); mock.chmod(0o755)
@@ -42,7 +47,9 @@ exit 0
 /bin/mv "$@" || exit $?
 case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] && [ ! -e "$TEST_LOG.signal" ]; then touch "$TEST_LOG.signal"; kill -TERM "$PPID"; fi;; esac
 """); move.chmod(0o755)
-            source=SCRIPT.read_text()
+            fast_sleep=root/'bin/sleep'; fast_sleep.write_text('#!/bin/sh\nexit 0\n'); fast_sleep.chmod(0o755)
+            health=root/'bin/healthcheck'; health.write_text('#!/bin/sh\necho health >> "$TEST_LOG"\n[ "$TEST_SCENARIO" != health_fail ]\n'); health.chmod(0o755)
+            source=SCRIPT.read_text().replace('/usr/bin/python3 -I -c', 'healthcheck')
             # The transformed copy cannot reach production paths or systemctl.
             source=source.replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin', f'PATH={root}/bin:/usr/sbin:/usr/bin:/sbin:/bin')
             source=source.replace('[ "$(id -u)" -eq 0 ]', '[ 1 -eq 1 ]')
@@ -57,6 +64,9 @@ case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] &
             if scenario=='success':
                 self.assertEqual(p.returncode,0,p.stderr); self.assertEqual((opt/'dashboard/version').read_text(),'new')
                 self.assertEqual((root/'opt/seoul-dashboard.previous/version').read_text(),'old')
+                self.assertEqual((root/'opt/seoul-dashboard.previous/.previous-service-unit').read_text(),'old unit')
+                self.assertGreaterEqual((root/'log').read_text().count('is-active'), 5)
+                self.assertGreaterEqual((root/'log').read_text().count('health'), 5)
             else:
                 self.assertNotEqual(p.returncode,0,scenario)
                 self.assertEqual((opt/'version').read_text(),'old')
@@ -67,5 +77,5 @@ case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] &
             if scenario == 'hash': self.assertFalse((root/'log').exists())
             elif scenario != 'success': self.assertIn('start seoul-dashboard.service', (root/'log').read_text())
     def test_success_failure_signal_hash(self):
-        for scenario in ('success', 'fail', 'signal', 'signal_move', 'hash'):
+        for scenario in ('success', 'fail', 'signal', 'signal_move', 'double_signal', 'pid_change', 'health_fail', 'hash'):
             with self.subTest(scenario=scenario): self.run_case(scenario)

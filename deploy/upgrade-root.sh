@@ -16,7 +16,8 @@ backup=/opt/seoul-dashboard.previous
 changed=0
 cleanup() {
  result=$?
- trap - EXIT HUP INT TERM
+ trap '' HUP INT TERM
+ trap - EXIT
  if [ "$changed" -eq 1 ] && [ "$result" -ne 0 ]; then
    systemctl stop seoul-dashboard.service || true
    if [ -d "$backup" ]; then
@@ -74,6 +75,16 @@ mv -- "$stage/tree" /opt/seoul-dashboard
 install -m 644 "$stage/new.service" /etc/systemd/system/seoul-dashboard.service
 systemctl daemon-reload
 systemctl restart seoul-dashboard.service
-systemctl is-active --quiet seoul-dashboard.service
+# Type=simple may briefly report active before the new process fails or restarts.
+pid=$(systemctl show --property=MainPID --value seoul-dashboard.service)
+case "$pid" in ''|*[!0-9]*|0) echo 'Invalid service MainPID' >&2; exit 1;; esac
+for attempt in 1 2 3 4 5; do
+  sleep 1
+  systemctl is-active --quiet seoul-dashboard.service
+  [ "$(systemctl show --property=MainPID --value seoul-dashboard.service)" = "$pid" ] || { echo 'Service restarted during health check' >&2; exit 1; }
+  /usr/bin/python3 -I -c 'import http.client; c=http.client.HTTPConnection("100.106.175.110",8790,timeout=2); c.request("GET","/manifest.webmanifest"); r=c.getresponse(); r.read(); c.close(); raise SystemExit(0 if r.status == 200 else 1)'
+done
+[ ! -e "$backup/.previous-service-unit" ] && [ ! -L "$backup/.previous-service-unit" ] || { echo 'Backup unit path already exists' >&2; exit 1; }
+cp -- "$stage/old.service" "$backup/.previous-service-unit"
 changed=0
 echo 'Upgrade complete; previous code retained at /opt/seoul-dashboard.previous'
