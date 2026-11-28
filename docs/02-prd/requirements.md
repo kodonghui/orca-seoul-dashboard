@@ -82,8 +82,8 @@
 
 | ID | Requirement | Type | Priority | Context | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-050 | 대시보드는 이 서버의 Tailscale 주소(100.106.175.110)에만 바인딩한다. | non-functional | Must | CTX-005 | 요구 3 "Tailscale 안에서만" | active |
-| REQ-051 | 접속한 기기의 tailnet IP가 허용 목록(iphone-15-pro, elddlwkd, saltulux-desktop)에 없으면, 서버 방화벽(nftables)은 그 연결을 버린다. | non-functional | Must | CTX-005 | 01확정 4 | active |
+| REQ-050 | 대시보드는 이 서버의 Tailscale 주소({서버-tailscale-IP})에만 바인딩한다. | non-functional | Must | CTX-005 | 요구 3 "Tailscale 안에서만" | active |
+| REQ-051 | 접속한 기기의 tailnet IP가 허용 목록({폰}, {노트북}, {학원컴})에 없으면, 서버 방화벽(nftables)은 그 연결을 버린다. | non-functional | Must | CTX-005 | 01확정 4 | active |
 | REQ-052 | 대시보드는 Tailscale Funnel이나 공개 인터넷 주소로 열리지 않는다. | non-functional | Must | CTX-005 | 요구 3 "공개 인터넷 금지" | active |
 
 ### 2.6 화면·운영 (공통)

@@ -25,7 +25,7 @@ SCR-001~010은 standalone 창에서 기기 상단·좌우·하단 안전 영역�
 | 200, 빈 목록 | empty | 무엇이 여기 나올지와 언제 생기는지 한 문장 |
 | 첫 요청 중 | loading | normal과 같은 배치의 회색 자리(내용이 와도 자리가 움직이지 않음) |
 | 400 `invalid_param` | error | 화면 주소의 값이 잘못됨: "요청 값이 올바르지 않습니다"와 기본값으로 다시 여는 링크 |
-| 421 `misdirected_host` | error (앱 전체) | "이 주소로는 열 수 없습니다"와 허용 주소 `orca-seoul.tail59da22.ts.net:8790` |
+| 421 `misdirected_host` | error (앱 전체) | "이 주소로는 열 수 없습니다"와 허용 주소 `{서버}.{tailnet}.ts.net:8790` |
 | 503 `data_not_ready` | loading 변형 `#preparing` | "데이터를 준비하는 중입니다", 10초 뒤 저절로 다시 읽음 |
 | `default`(500), 시간 초과(10초), 네트워크 끊김 — 첫 요청 | error | "불러오지 못했습니다"와 "다시 시도" 버튼, `traceId`가 있으면 작게 |
 | 같은 경우 — 이미 데이터를 보이던 중 | stale | 보이던 데이터를 그대로 두고 위에 "n분 전 값 · 다시 시도" 띠 |

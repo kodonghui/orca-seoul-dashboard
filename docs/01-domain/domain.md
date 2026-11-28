@@ -14,7 +14,7 @@ server_read_at: 2026-11-27T08:53–08:58 UTC (corthex-seoul, 읽기 전용 조�
 
 ### 사용자님 말 (2026-11-27, 오랑이 → 외주가 전달)
 
-> 기존 파일 탐색기 http://orca-seoul.tail59da22.ts.net:8787/ 는 "보기 너무 어렵다". 그대로 두고 새로 만든다. 도쿄 서버 때 성능이 나빴던 경험이 있어서 이 서버가 괜찮은지 늘 보고 싶다.
+> 기존 파일 탐색기 http://{서버}.{tailnet}.ts.net:8787/ 는 "보기 너무 어렵다". 그대로 두고 새로 만든다. 도쿄 서버 때 성능이 나빴던 경험이 있어서 이 서버가 괜찮은지 늘 보고 싶다.
 > 1. 폴더 보기: 프로젝트 폴더를 진짜 폴더처럼 보기 좋게. 프로젝트·봇별로 묶고, 크기와 최근 변경 표시, 파일 열어 보기. 원칙: 프로젝트마다 작업환경과 폴더를 나눠 두었다가 프로젝트를 접을 때 통째로 떼어낼 수 있게 한다(11/25). 대시보드는 그 "떼어낼 단위"가 보이게 돕는다.
 > 2. 컴퓨팅 자원: CPU·메모리·디스크의 현재값과 추이(최소 며칠치). 성능이 괜찮은지, 디스크가 더 필요한지 바로 판단할 수 있는 요약과 경고. 봇·작업공간별로 무엇이 자원을 쓰는지.
 > 3. 접속: Tailscale 안에서만(공개 인터넷 금지). 휴대폰과 노트북에서 보기 좋게.
@@ -93,17 +93,17 @@ server_read_at: 2026-11-27T08:53–08:58 UTC (corthex-seoul, 읽기 전용 조�
 
 ### 2.4 기존 :8787 탐색기 `[확실]`
 
-- `orca-workspace-browser.service`(시스템 서비스, 사용자 orca): `/usr/local/lib/orca-workspace-view/index.py`(Python 155줄)가 100.106.175.110:8787에 떠 있고, 뒤에서 `rclone serve http ~/.local/share/orca/workspaces --read-only --exclude-from=/etc/orca-workspace-view.exclude`(127.0.0.1:18788)를 중계합니다.
+- `orca-workspace-browser.service`(시스템 서비스, 사용자 orca): `/usr/local/lib/orca-workspace-view/index.py`(Python 155줄)가 {서버-tailscale-IP}:8787에 떠 있고, 뒤에서 `rclone serve http ~/.local/share/orca/workspaces --read-only --exclude-from=/etc/orca-workspace-view.exclude`(127.0.0.1:18788)를 중계합니다.
 - 첫 화면은 `orca-ide worktree ps --json`과 `repo list --json`으로 프로젝트별 작업공간 링크를 만들고, 나머지는 rclone 디렉터리 목록입니다. 크기 합계, 최근 변경 요약, 자원 정보는 없습니다.
 - systemd 보호: `ProtectSystem=strict`, `ProtectHome=read-only`, `NoNewPrivileges=yes`. 쓰기 메서드는 405.
-- 접속 통제: `orca-workspace-view-firewall.service`가 nftables 규칙으로 8787 포트를 `lo`와 `tailscale0`의 허용 IP 3개(saltulux-desktop, elddlwkd, iphone-15-pro)만 받고 나머지는 버립니다.
+- 접속 통제: `orca-workspace-view-firewall.service`가 nftables 규칙으로 8787 포트를 `lo`와 `tailscale0`의 허용 IP 3개({학원컴}, {노트북}, {폰})만 받고 나머지는 버립니다.
 - 제외 목록(`/etc/orca-workspace-view.exclude`): `.git`, `.env*`, `.ssh`, `.codex`, `.claude`, `.orca`, `credentials*`, `auth.json`, `*token*.json`, `*.pem`, `*.key`, `node_modules`, `.venv` 등 29줄.
 - 한계: 루트가 `~/.local/share/orca/workspaces` 하나라서 봇 홈(`~/.orca/bots`)과 11/27부터 생기는 `~/orca/workspaces`의 작업공간은 보이지 않습니다.
 
 ### 2.5 Tailscale `[확실]`
 
-- 이 서버: `orca-seoul.tail59da22.ts.net`(100.106.175.110), Tailscale 1.104.7. `tailscale serve`·`funnel` 설정 없음.
-- tailnet 기기: elddlwkd(Windows, 접속 중), iphone-15-pro, ipad-air-10-5, macbookpro(8일 전 마지막 접속), saltulux-desktop, orca-tokyo(1일 전) 등 13대.
+- 이 서버: `{서버}.{tailnet}.ts.net`({서버-tailscale-IP}), Tailscale 1.104.7. `tailscale serve`·`funnel` 설정 없음.
+- tailnet 기기: {노트북}(Windows, 접속 중), {폰}, {태블릿}, {다른-노트북}(8일 전 마지막 접속), {학원컴}, {다른-서버}(1일 전) 등 13대.
 
 ### 2.6 자원 수집에 쓸 수 있는 것 `[확실]`
 
@@ -127,14 +127,14 @@ server_read_at: 2026-11-27T08:53–08:58 UTC (corthex-seoul, 읽기 전용 조�
   1. 추이 보관: "1분 간격 14일 + 1시간 평균 90일 (추천 A)" → H-01 답함
   2. 자원 귀속: "프로그램이 도는 폴더(/proc/<pid>/cwd) 기준 (추천 A)" → H-02 답함
   3. 파일 열기: "작업공간 전부(두 위치) + 봇 홈, ~/.claude/projects·~/.codex/sessions는 크기만 (추천 A)" → H-06, H-07 답함
-  4. 허용 기기: "폰 iphone-15-pro, 노트북 elddlwkd, 학원컴 saltulux-desktop 3대 (사용자님 확인)" → H-08 답함
+  4. 허용 기기: "폰 {폰}, 노트북 {노트북}, 학원컴 {학원컴} 3대 (사용자님 확인)" → H-08 답함
   5. 남은 것(봇–프로젝트 설정 표, 네트워크·systemd는 2단계로, 경고 기준 제안값)에 대해: "넥서스로 작업해 넥서스 안들어가지면 대기해봐". **확정 아님**: H-03, H-13, 체크포인트 번들 질문 4는 열린 채로 NEXUS에서 검토합니다.
 - 이 답들은 질문에 대한 답이고 체크포인트 통과가 아닙니다. 통과는 사용자님이 NEXUS에서 직접 합니다.
 - **체크포인트 1~3 통과 기록 (2026-11-27, Orca 항목 #223, 외주가 전달)**: 사용자님 말 그대로 옮깁니다.
   1. 추이 보관: "1분 간격 14일 + 1시간 평균 90일 (약 100MB)"
   2. 자원 귀속: "프로그램이 도는 폴더 기준 (추천)" (/proc/<pid>/cwd, environ은 읽지 않음)
   3. 파일 열기: "작업공간 전부 + 봇 홈, 대화 기록은 크기만 (추천)"
-  4. 허용 기기: "내 폰, 노트북, 학원컴" → iphone-15-pro, elddlwkd, saltulux-desktop (사용자님 "맞아요")
+  4. 허용 기기: "내 폰, 노트북, 학원컴" → {폰}, {노트북}, {학원컴} (사용자님 "맞아요")
   5. 남은 것(봇↔프로젝트 설정 표, 네트워크·systemd 상태는 02에서 다시 보기, 경고 기준 제안값): NEXUS에서 보고 "이대로 확정"
   - 이에 따라 H-03(결정 질문 4 추천 A: 설정 파일의 봇→프로젝트 표), H-13(5절 경고 기준 제안값), 체크포인트 번들 질문 4(추천 A: 네트워크·systemd는 02단계에서 다시 봄)를 answered로 바꿨습니다. 확정한 문서 버전: main `ddd71a8`의 domain.md에 이 기록을 더한 것.
 
@@ -273,7 +273,7 @@ server_read_at: 2026-11-27T08:53–08:58 UTC (corthex-seoul, 읽기 전용 조�
 
 ### CTX-005 접속 통제
 
-목적: Tailscale tailnet 안의 허용 기기만 대시보드를 열 수 있게 한다. 관계: Tailscale·nftables에 순응자. 기존 :8787처럼 Tailscale 주소에만 바인딩하고, nftables로 허용 IP만 받는다 `[확실]`. 허용 기기 목록 변경은 관리자 명령입니다. 허용 기기는 사용자님이 정한 3대입니다: 폰 iphone-15-pro, 노트북 elddlwkd, 학원컴 saltulux-desktop(2026-11-27 답, H-08). 기존 :8787 허용 목록의 3대와 같습니다 `[확실]`. macbookpro·iPad는 넣지 않습니다.
+목적: Tailscale tailnet 안의 허용 기기만 대시보드를 열 수 있게 한다. 관계: Tailscale·nftables에 순응자. 기존 :8787처럼 Tailscale 주소에만 바인딩하고, nftables로 허용 IP만 받는다 `[확실]`. 허용 기기 목록 변경은 관리자 명령입니다. 허용 기기는 사용자님이 정한 3대입니다: 폰 {폰}, 노트북 {노트북}, 학원컴 {학원컴}(2026-11-27 답, H-08). 기존 :8787 허용 목록의 3대와 같습니다 `[확실]`. {다른-노트북}·iPad는 넣지 않습니다.
 
 ## 5. 경고 기준 (시작값 확정)
 
@@ -374,7 +374,7 @@ flowchart LR
 | H-05 | "떼어낼 단위"의 용어 | CTX-001 | open | 용어집 TERM-005 "프로젝트 풋프린트"로 제안. 사용자님 확인 |
 | H-06 | 파일 열기 범위와 민감 파일 숨김 | CTX-002 | answered | 작업공간 전부(두 위치) + 봇 홈, 세션 기록은 크기만(추천 A). 사용자님 답 2026-11-27 |
 | H-07 | 봇 홈의 MEMORY.md·handoffs·SOUL.md 같은 개인 기록을 미리보기로 열지 | CTX-002 | answered | 봇 홈을 열람 루트에 넣음(결정 질문 3 추천 A). 사용자님 답 2026-11-27 |
-| H-08 | 사용자님 "노트북"이 어느 기기인지(macbookpro는 :8787 허용 목록에 없음), iPad 포함 여부 | CTX-005 | answered | 폰 iphone-15-pro, 노트북 elddlwkd, 학원컴 saltulux-desktop 3대. iPad·macbookpro는 넣지 않음. 사용자님 답 2026-11-27 |
+| H-08 | 사용자님 "노트북"이 어느 기기인지({다른-노트북}는 :8787 허용 목록에 없음), iPad 포함 여부 | CTX-005 | answered | 폰 {폰}, 노트북 {노트북}, 학원컴 {학원컴} 3대. iPad·{다른-노트북}는 넣지 않음. 사용자님 답 2026-11-27 |
 | H-09 | 경고를 휴대폰 알림으로도 보낼지 | CTX-004 | open | 이번 범위는 화면 안 경고만. 알림은 외부 메시지라 사용자님 결정 사항 |
 | H-10 | 새 서비스 설치에 sudo가 필요함(시스템 서비스·nftables) | CTX-003, CTX-005 | open | 사용자님 sudo 또는 오랑이 경로 확인. 11단계 전 |
 | H-11 | 수집기 자체가 쓰는 자원(1분 수집, 30분 du) | CTX-003 | open | 11단계에서 실측해 화면에 보이기 |
