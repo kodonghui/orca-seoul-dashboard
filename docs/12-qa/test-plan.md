@@ -357,3 +357,12 @@
 | TC-321 | REQ-060·071, SCR-001~010 | 393px·1366px 화면과 기기 안전 영역이 가려지지 않는다 | agent / device | gate | not run | Chromium 393px·1366px 상태 화면만 확인, 실제 안전 영역과 나머지 화면 미확인 |
 | TC-322 | SPEC-040, 업그레이드 | 실패·신호·해시 불일치 때 이전 버전으로 복구하고 DB·방화벽을 보존한다 | device | gate | not run | tests/test_upgrade_simulated.py의 가짜 루트·모의 systemctl 성공, 실제 systemd 무강제 시험 아님 |
 | TC-323 | REQ-061·071, FL-001 | 실제 iPhone과 Windows에서 아이콘으로 열어 앱 창과 안전 영역을 확인한다 | device | gate | not run | 실제 기기 미확인 |
+
+
+## PR #8 회귀 검사
+
+| ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-324 | BUG-061, SPEC-030·031 | 비밀 파일·폴더 백업과 복사본은 목록·미리보기에서 숨기고 일반 이름은 보인다 | api | gate | pass | tests/test_app_mode.py·tests/test_contracts.py |
+| TC-325 | BUG-062, 업그레이드 | 코드와 unit 백업을 분리하고 실패 시 복구한다 | contract | gate | pass | tests/test_upgrade_simulated.py, 가짜 루트 |
+| TC-326 | BUG-063, 업그레이드 | 지연 시작을 기다리고 실패 시 이유와 복구를 확인한다 | contract | gate | pass | tests/test_upgrade_simulated.py, 가짜 루트 |

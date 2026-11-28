@@ -64,16 +64,41 @@ class ContractTests(unittest.TestCase):
         root=Path(self.tmp.name); work=root/'workspace'; outside=root/'outside'
         outside.write_text('secret value')
         os.link(outside,work/'ordinary.txt')
-        for name in ('id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp'):
+        for name in ('id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp','auth.json.swo','.auth.json.swp','hosts.yml_old','AUTH.JSON-OLD','#auth.json#','auth.json copy','auth (1).json','auth - Copy.json','Copy of auth.json','old-auth.json','backup_auth.json','auth.json,v'):
             (work/name).write_text('secret value')
-        hidden={'ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp'}
+        hidden={'ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp','auth.json.swo','.auth.json.swp','hosts.yml_old','AUTH.JSON-OLD','#auth.json#','auth.json copy','auth (1).json','auth - Copy.json','Copy of auth.json','old-auth.json','backup_auth.json','auth.json,v'}
+        visible={'auth.json.example','secrets.md','credentials_test.py'}
+        for name in visible: (work/name).write_text('ordinary')
+        (work/'.claude-plugin').mkdir()
         listing=json.loads(self.request('/api/browse/w?path=')[1])
+        self.assertTrue((visible | {'.claude-plugin'}).issubset(entry['name'] for entry in listing['entries']))
+        for name in visible:
+            response, body = self.request('/api/preview/w?path='+quote(name))
+            self.assertEqual(response.status, 200)
+            self.assertIn(b'ordinary', body)
         self.assertFalse(hidden.intersection(entry['name'] for entry in listing['entries']))
         for name in hidden:
             for endpoint in ('preview','image'):
                 response,body=self.request('/api/'+endpoint+'/w?path='+quote(name))
                 self.assertEqual(response.status,404)
                 self.assertNotIn(b'secret value',body)
+    def test_sensitive_directory_backups_are_hidden_at_http_boundary(self):
+        from urllib.parse import quote
+        work = Path(self.tmp.name)/'workspace'
+        paths = ('.ssh.bak/config', 'secrets.old/db_password.txt', '.kube.bak/config',
+                 '.docker.old/config.json', '.claude~/settings.json')
+        for path in paths:
+            target = work/path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('secret value')
+        listing = json.loads(self.request('/api/browse/w?path=')[1])
+        self.assertFalse({p.split('/')[0] for p in paths}.intersection(e['name'] for e in listing['entries']))
+        for path in paths:
+            for endpoint, argument in (('browse', path.split('/')[0]), ('preview', path)):
+                response, body = self.request('/api/'+endpoint+'/w?path='+quote(argument))
+                self.assertEqual(response.status, 404, path)
+                self.assertNotIn(b'secret value', body)
+
     def test_hosts_methods_database_and_internal_failure(self):
         for path in ('/api/summary','/api/browse/w?path=','/api/image/w?path=pic.png'):
             with self.subTest(path=path):

@@ -17,17 +17,44 @@ class Unavailable(Exception):
     pass
 
 
+# Directory patterns match whole names or names with known backup tails removed.
+DIRECTORY_PATTERNS = {p.removeprefix('**/').removesuffix('/**').casefold()
+                      for p in PATTERNS if p.endswith('/**')}
+
+
 def excluded(path):
     for part in PurePosixPath(path).parts:
+        name = part.casefold()
+        names = {name}
+        if name.startswith('#') and name.endswith('#'):
+            names.add(name[1:-1])
+        # Common file-manager and manual copy names, including before extensions.
+        names.add(re.sub(r'^(?:copy of |old[-_ ]|backup[-_ ])', '', name))
+        names.add(re.sub(r' (?:- )?copy(?=\.[^.]+$)| \(\d+\)(?=\.[^.]+$)', '', name))
+        candidates = set(names)
+        for item in names:
+            for index, char in enumerate(item):
+                if index and char in '.-_~# ,(':
+                    tail = item[index:]
+                    # Source, documentation and example names are not backups.
+                    if re.fullmatch(r'(?:\.example|\.md|-guide\.md|_test\.py)', tail):
+                        continue
+                    candidates.add(item[:index])
+                    if item.startswith('.'):
+                        candidates.add(item[1:index])
+        directory_name = name
+        while True:
+            stripped = re.sub(r'(?:~|\.(?:bak|old|orig|backup|swp|save|tmp|[0-9]+))$', '', directory_name)
+            if stripped == directory_name:
+                break
+            directory_name = stripped
         for pattern in PATTERNS:
-            pattern = pattern.removeprefix('**/').removesuffix('/**')
-            name = part.casefold()
-            # Backups of sensitive names remain sensitive.
-            while True:
-                stripped = re.sub(r'(?:~|\.(?:bak|old|orig|backup|swp|save|tmp|[0-9]+))$', '', name)
-                if stripped == name: break
-                name = stripped
-            if pattern and fnmatch.fnmatchcase(name, pattern.casefold()):
+            pattern = pattern.removeprefix('**/').removesuffix('/**').casefold()
+            if not pattern:
+                continue
+            if pattern in DIRECTORY_PATTERNS:
+                if fnmatch.fnmatchcase(name, pattern) or fnmatch.fnmatchcase(directory_name, pattern): return True
+            elif any(fnmatch.fnmatchcase(candidate, pattern) for candidate in candidates):
                 return True
     return False
 
