@@ -12,6 +12,8 @@ case "$archive" in /*) ;; *) exit 1;; esac
 [ -d /opt/seoul-dashboard ] && [ ! -L /opt/seoul-dashboard ] && [ -f /etc/systemd/system/seoul-dashboard.service ] || { echo 'Installation missing' >&2; exit 1; }
 stage=$(mktemp -d /root/seoul-dashboard-upgrade.XXXXXX)
 backup=/opt/seoul-dashboard.previous
+unit_backup=/opt/seoul-dashboard.previous-service-unit
+[ ! -e "$unit_backup" ] && [ ! -L "$unit_backup" ] || { echo 'Previous unit backup exists; inspect it first' >&2; rmdir "$stage"; exit 1; }
 [ ! -e "$backup" ] && [ ! -L "$backup" ] || { echo 'Previous backup exists; inspect it first' >&2; rmdir "$stage"; exit 1; }
 changed=0
 cleanup() {
@@ -24,6 +26,7 @@ cleanup() {
      rm -rf -- /opt/seoul-dashboard
      mv -- "$backup" /opt/seoul-dashboard
    fi
+   rm -f -- "$unit_backup"
    cp -- "$stage/old.service" /etc/systemd/system/seoul-dashboard.service
    systemctl daemon-reload || true
    systemctl start seoul-dashboard.service || echo 'Rollback service start failed' >&2
@@ -78,13 +81,21 @@ systemctl restart seoul-dashboard.service
 # Type=simple may briefly report active before the new process fails or restarts.
 pid=$(systemctl show --property=MainPID --value seoul-dashboard.service)
 case "$pid" in ''|*[!0-9]*|0) echo 'Invalid service MainPID' >&2; exit 1;; esac
+# Allow the process time to open its HTTP listener while still checking PID.
+ready=0
+for attempt in 1 2 3 4 5; do
+  sleep 1
+  systemctl is-active --quiet seoul-dashboard.service
+  [ "$(systemctl show --property=MainPID --value seoul-dashboard.service)" = "$pid" ] || exit 1
+  if /usr/bin/python3 -I -c 'import http.client; c=http.client.HTTPConnection("100.106.175.110",8790,timeout=2); c.request("GET","/manifest.webmanifest"); r=c.getresponse(); r.read(); c.close(); raise SystemExit(0 if r.status == 200 else 1)'; then ready=1; break; fi
+done
+[ "$ready" -eq 1 ] || { echo 'HTTP readiness timed out' >&2; exit 1; }
 for attempt in 1 2 3 4 5; do
   sleep 1
   systemctl is-active --quiet seoul-dashboard.service
   [ "$(systemctl show --property=MainPID --value seoul-dashboard.service)" = "$pid" ] || { echo 'Service restarted during health check' >&2; exit 1; }
   /usr/bin/python3 -I -c 'import http.client; c=http.client.HTTPConnection("100.106.175.110",8790,timeout=2); c.request("GET","/manifest.webmanifest"); r=c.getresponse(); r.read(); c.close(); raise SystemExit(0 if r.status == 200 else 1)'
 done
-[ ! -e "$backup/.previous-service-unit" ] && [ ! -L "$backup/.previous-service-unit" ] || { echo 'Backup unit path already exists' >&2; exit 1; }
-cp -- "$stage/old.service" "$backup/.previous-service-unit"
+cp -- "$stage/old.service" "$unit_backup"
 changed=0
 echo 'Upgrade complete; previous code retained at /opt/seoul-dashboard.previous'

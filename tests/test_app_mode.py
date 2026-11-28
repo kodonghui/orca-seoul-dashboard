@@ -22,3 +22,9 @@ class AppMode(unittest.TestCase):
     def test_sensitive_backups(self):
         for name in ('prod.env.bak', '.git-credentials.bak', '.netrc~', '.bash_history', '.zsh_history', 'terraform.tfstate', 'service-account.json', '.s3cfg', '.my.cnf', '.boto', 'kubeconfig.yaml', 'private.key.bak'):
             self.assertTrue(files.excluded(name), name)
+
+    def test_secret_backup_suffixes_and_ordinary_names(self):
+        for name in ('auth.json.swo', 'AUTH.JSON-bak1', 'hosts.yml_old', '.auth.json.swp', '#auth.json#', 'server.key.rej', 'auth.json.un~', 'auth.json.2024-11-28', 'auth.json.copy'):
+            self.assertTrue(files.excluded(name), name)
+        for name in ('report.old', 'main.py.orig', 'auth.jsonology', 'my-auth.json-notes', '.report.swp'):
+            self.assertFalse(files.excluded(name), name)

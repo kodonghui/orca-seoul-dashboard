@@ -48,7 +48,7 @@ exit 0
 case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] && [ ! -e "$TEST_LOG.signal" ]; then touch "$TEST_LOG.signal"; kill -TERM "$PPID"; fi;; esac
 """); move.chmod(0o755)
             fast_sleep=root/'bin/sleep'; fast_sleep.write_text('#!/bin/sh\nexit 0\n'); fast_sleep.chmod(0o755)
-            health=root/'bin/healthcheck'; health.write_text('#!/bin/sh\necho health >> "$TEST_LOG"\n[ "$TEST_SCENARIO" != health_fail ]\n'); health.chmod(0o755)
+            health=root/'bin/healthcheck'; health.write_text('#!/bin/sh\necho health >> "$TEST_LOG"\nif [ "$TEST_SCENARIO" = delayed ]; then count=$(grep -c health "$TEST_LOG"); [ "$count" -ge 3 ]; else [ "$TEST_SCENARIO" != health_fail ]; fi\n'); health.chmod(0o755)
             source=SCRIPT.read_text().replace('/usr/bin/python3 -I -c', 'healthcheck')
             # The transformed copy cannot reach production paths or systemctl.
             source=source.replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin', f'PATH={root}/bin:/usr/sbin:/usr/bin:/sbin:/bin')
@@ -61,10 +61,10 @@ case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] &
             env={**os.environ,'TEST_LOG':str(root/'log'),'TEST_SCENARIO':scenario}
             p=subprocess.run(['/bin/sh',str(script),str(archive),'0'*64 if scenario=='hash' else digest],env=env,capture_output=True,text=True,timeout=10)
             opt=root/'opt/seoul-dashboard'
-            if scenario=='success':
+            if scenario in ('success', 'delayed'):
                 self.assertEqual(p.returncode,0,p.stderr); self.assertEqual((opt/'dashboard/version').read_text(),'new')
                 self.assertEqual((root/'opt/seoul-dashboard.previous/version').read_text(),'old')
-                self.assertEqual((root/'opt/seoul-dashboard.previous/.previous-service-unit').read_text(),'old unit')
+                self.assertEqual((root/'opt/seoul-dashboard.previous-service-unit').read_text(),'old unit')
                 self.assertGreaterEqual((root/'log').read_text().count('is-active'), 5)
                 self.assertGreaterEqual((root/'log').read_text().count('health'), 5)
             else:
@@ -75,7 +75,7 @@ case "$*" in *seoul-dashboard.previous*) if [ "$TEST_SCENARIO" = signal_move ] &
             for name, expected in [('etc/seoul-dashboard/config.toml','config'),('etc/seoul-dashboard.nft','allowlist'),('data/dashboard.db','database')]:
                 self.assertEqual((root/name).read_text(),expected)
             if scenario == 'hash': self.assertFalse((root/'log').exists())
-            elif scenario != 'success': self.assertIn('start seoul-dashboard.service', (root/'log').read_text())
+            elif scenario not in ('success', 'delayed'): self.assertIn('start seoul-dashboard.service', (root/'log').read_text())
     def test_success_failure_signal_hash(self):
-        for scenario in ('success', 'fail', 'signal', 'signal_move', 'double_signal', 'pid_change', 'health_fail', 'hash'):
+        for scenario in ('success', 'delayed', 'fail', 'signal', 'signal_move', 'double_signal', 'pid_change', 'health_fail', 'hash'):
             with self.subTest(scenario=scenario): self.run_case(scenario)

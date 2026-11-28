@@ -64,9 +64,9 @@ class ContractTests(unittest.TestCase):
         root=Path(self.tmp.name); work=root/'workspace'; outside=root/'outside'
         outside.write_text('secret value')
         os.link(outside,work/'ordinary.txt')
-        for name in ('id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp'):
+        for name in ('id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp','auth.json.swo','.auth.json.swp','hosts.yml_old','AUTH.JSON-OLD','#auth.json#'):
             (work/name).write_text('secret value')
-        hidden={'ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp'}
+        hidden={'ordinary.txt','id_ed25519','.git-credentials','prod.env','.ENV','auth.json.old','server.key.orig','.pgpass.old','.htpasswd.old','.claude.json.backup','hosts.yml.old','.npmrc.old','server.key.swp','auth.json.1','auth.json.old.bak~','service-account.json.save.tmp','auth.json.swo','.auth.json.swp','hosts.yml_old','AUTH.JSON-OLD','#auth.json#'}
         listing=json.loads(self.request('/api/browse/w?path=')[1])
         self.assertFalse(hidden.intersection(entry['name'] for entry in listing['entries']))
         for name in hidden:
