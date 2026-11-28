@@ -1,0 +1,7 @@
+{
+  "requests": 20,
+  "intervalSeconds": 30,
+  "p95Milliseconds": 8.556,
+  "maxMilliseconds": 8.791,
+  "measurement": "loopback client elapsed time includes local HTTP overhead"
+}

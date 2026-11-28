@@ -1,0 +1,13 @@
+[Unit]
+Description=Restrict Seoul dashboard to approved Tailscale devices
+Before=seoul-dashboard.service
+ConditionPathExists=/etc/seoul-dashboard.nft
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/seoul-dashboard.nft
+ExecStop=/usr/sbin/nft delete table inet seoul_dashboard
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

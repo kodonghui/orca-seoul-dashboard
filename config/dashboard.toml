@@ -1,0 +1,48 @@
+[server]
+allowed_hosts = ["orca-seoul.tail59da22.ts.net:8790", "100.106.175.110:8790"]
+allowed_clients = ["100.70.241.73", "100.92.193.101", "100.74.170.90"]
+preview_max_bytes = 1048576
+
+[bot_projects]
+"마롱이" = "marong2"
+"실장님" = "siljang.ai"
+
+[rules.disk_used_pct]
+minutes = 10
+warning = 80
+critical = 90
+method = "all"
+[rules.inode_used_pct]
+minutes = 10
+warning = 80
+critical = 90
+method = "all"
+[rules.mem_available_pct]
+minutes = 5
+warning = 15
+critical = 8
+method = "below"
+[rules.cpu_busy_pct]
+minutes = 15
+warning = 85
+critical = 95
+method = "avg"
+[rules.cpu_steal_pct]
+minutes = 15
+warning = 10
+critical = 25
+method = "all"
+
+[pressure_rules.psi_memory]
+minutes = 5
+warning = 10
+critical = 5
+
+[pressure_rules.psi_cpu]
+minutes = 5
+warning = 25
+critical = 50
+
+[forecast_rule]
+warning_days = 30
+critical_days = 7
