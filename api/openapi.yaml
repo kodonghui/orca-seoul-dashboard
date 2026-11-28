@@ -440,6 +440,7 @@ paths:
     get:
       operationId: browseFolder
       summary: 열람 루트 안 폴더 목록
+      description: 제외 이름은 대소문자를 구분하지 않으며 링크 수가 둘 이상인 일반 파일도 숨긴다.
       x-corthex:
         id: API-011
         spec: [SPEC-030]
@@ -478,6 +479,7 @@ paths:
     get:
       operationId: previewFile
       summary: 파일 미리보기(텍스트 내용 또는 이미지 주소)
+      description: 제외 이름은 대소문자를 구분하지 않는다. 링크 수가 둘 이상인 일반 파일은 404로 거절한다.
       x-corthex:
         id: API-012
         spec: [SPEC-031]
@@ -516,6 +518,7 @@ paths:
       description: |
         1MB 이하 png·jpeg·gif·webp·svg만. 응답 헤더 `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`,
         `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'` (SVG 안 스크립트가 돌지 않게, SPEC-031).
+        제외 이름은 대소문자를 구분하지 않으며 링크 수가 둘 이상인 일반 파일은 404로 거절한다.
       x-corthex:
         id: API-013
         spec: [SPEC-031]
@@ -832,9 +835,9 @@ components:
         key: {type: string, maxLength: 40}
         label: {type: string, maxLength: 60}
         unit: {type: string, enum: [pct, bytes, bytes_per_s, load, count]}
-        t: {type: array, maxItems: 2016, items: {$ref: "#/components/schemas/Time"}}
-        v: {type: array, maxItems: 2016, items: {type: [number, "null"]}}
-        vMax: {type: array, maxItems: 2016, items: {type: [number, "null"]}, description: "90d 집계일 때 1시간 최대"}
+        t: {type: array, maxItems: 2160, items: {$ref: "#/components/schemas/Time"}}
+        v: {type: array, maxItems: 2160, items: {type: [number, "null"]}}
+        vMax: {type: array, maxItems: 2160, items: {type: [number, "null"]}, description: "90d 집계일 때 1시간 최대"}
 
     Series:
       type: object
@@ -845,7 +848,7 @@ components:
         resolution: {type: string, enum: [1m, 10m, 1h]}
         aggregate: {type: string, enum: [raw, avg10m, hourly]}
         historyStart: {$ref: "#/components/schemas/NullableTime"}
-        points: {type: integer, minimum: 0, maximum: 2016}
+        points: {type: integer, minimum: 0, maximum: 2160}
         series: {type: array, items: {$ref: "#/components/schemas/SeriesLine"}}
 
     Bucket:
@@ -858,6 +861,7 @@ components:
         projectName: {type: [string, "null"], maxLength: 200}
         botName: {type: [string, "null"], maxLength: 100}
         path: {type: [string, "null"], maxLength: 4096}
+        workspaceId: {type: [string, "null"], maxLength: 200, description: "열 수 있는 작업공간 루트"}
         removedAt: {$ref: "#/components/schemas/NullableTime"}
 
     UsageItem:
@@ -942,6 +946,7 @@ components:
                         label: {type: string, maxLength: 200}
                         path: {type: string, maxLength: 4096}
                         bytes: {type: integer, minimum: 0}
+                        repoId: {type: string, maxLength: 128, description: "연결된 프로젝트가 있으면 제공"}
         cleanup:
           type: object
           required: [lastApplied, lastDryRun, schedule]

@@ -1,0 +1,8 @@
+{
+  "status": "complete",
+  "elapsedSeconds": 60.0,
+  "samples": 7,
+  "cpuPctAvg": 0.333,
+  "rssBytesMax": 45744128,
+  "note": "Live server and collector tree; 10-second sampled RSS. Short-lived processes are accounted when reaped by their parent."
+}
