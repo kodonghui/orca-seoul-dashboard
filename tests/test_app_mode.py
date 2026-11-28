@@ -28,3 +28,17 @@ class AppMode(unittest.TestCase):
             self.assertTrue(files.excluded(name), name)
         for name in ('report.old', 'main.py.orig', 'auth.jsonology', 'my-auth.json-notes', '.report.swp'):
             self.assertFalse(files.excluded(name), name)
+
+    def test_copy_names_and_unrelated_names(self):
+        hidden = ('auth.json copy', 'auth (1).json', 'auth copy.json', 'auth - Copy.json',
+                  'Copy of auth.json', 'old-auth.json', 'backup_auth.json', 'auth.json,v',
+                  '.env copy', 'hosts.yml copy', '.pgpass copy', '.htpasswd copy')
+        visible = ('.claude-plugin', '.codex-plugin', '.orca-preparing', '.venv-topic10',
+                   'secrets.md', 'venv.md', '.git-blame-ignore-revs', 'credentials_test.py',
+                   'auth.json.example', 'hosts.yml.example', 'x.pem-guide.md', '.claude.json.md')
+        for name in hidden:
+            with self.subTest(name=name): self.assertTrue(files.excluded(name))
+        for name in visible:
+            with self.subTest(name=name): self.assertFalse(files.excluded(name))
+        for name in ('.claude', '.git', '.venv', 'secrets', 'venv'):
+            self.assertTrue(files.excluded(name + '/anything'))

@@ -1,6 +1,7 @@
 """Confined read-only access to workspace files."""
 import fnmatch
 import os
+import re
 import stat
 from pathlib import Path, PurePosixPath
 
@@ -16,22 +17,38 @@ class Unavailable(Exception):
     pass
 
 
+# Patterns ending in /** describe whole path components, not filename prefixes.
+DIRECTORY_PATTERNS = {p.removeprefix('**/').removesuffix('/**').casefold()
+                      for p in PATTERNS if p.endswith('/**')}
+
+
 def excluded(path):
     for part in PurePosixPath(path).parts:
+        name = part.casefold()
+        names = {name}
+        if name.startswith('#') and name.endswith('#'):
+            names.add(name[1:-1])
+        # Common file-manager and manual copy names, including before extensions.
+        names.add(re.sub(r'^(?:copy of |old[-_ ]|backup[-_ ])', '', name))
+        names.add(re.sub(r' (?:- )?copy(?=\.[^.]+$)| \(\d+\)(?=\.[^.]+$)', '', name))
+        candidates = set(names)
+        for item in names:
+            for index, char in enumerate(item):
+                if index and char in '.-_~# ,(':
+                    tail = item[index:]
+                    # Source, documentation and example names are not backups.
+                    if re.fullmatch(r'(?:\.example|\.md|-guide\.md|_test\.py)', tail):
+                        continue
+                    candidates.add(item[:index])
+                    if item.startswith('.'):
+                        candidates.add(item[1:index])
         for pattern in PATTERNS:
-            pattern = pattern.removeprefix('**/').removesuffix('/**')
-            name = part.casefold()
-            # Try the full name and each delimiter-bounded base name. This keeps
-            # arbitrary backup tails private without hiding unrelated prefixes.
-            candidates = {name}
-            if name.startswith('#') and name.endswith('#'):
-                candidates.add(name[1:-1])
-            for index, char in enumerate(name):
-                if index and char in '.-_~#':
-                    candidates.add(name[:index])
-                    if name.startswith('.'):
-                        candidates.add(name[1:index])
-            if pattern and any(fnmatch.fnmatchcase(candidate, pattern.casefold()) for candidate in candidates):
+            pattern = pattern.removeprefix('**/').removesuffix('/**').casefold()
+            if not pattern:
+                continue
+            if pattern in DIRECTORY_PATTERNS:
+                if fnmatch.fnmatchcase(name, pattern): return True
+            elif any(fnmatch.fnmatchcase(candidate, pattern) for candidate in candidates):
                 return True
     return False
 
