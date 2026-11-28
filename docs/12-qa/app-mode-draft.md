@@ -1,11 +1,26 @@
-# 앱 모드 변경 초안 · 2026-11-28
+# 앱 모드 변경안 · 2026-11-28
 
-요청: 사용자님 “응, 앱처럼 해 줘”, Orca 항목 #223. 기준은 `1db2860`입니다. 이 기록은 변경 승인이나 릴리스 게이트 통과를 뜻하지 않습니다.
+요청과 01~12단계 영향은 [변경 기록](../records/2026-11-28-app-mode-change.md)에 있다. 이 문서는 릴리스 승인이나 실제 기기 통과를 뜻하지 않는다.
 
-- 홈 화면 매니페스트는 standalone과 서울 서버 이름을 지정하고, 아이콘은 `python3 tools/make-icons.py`로 표준 라이브러리만 사용해 생성합니다.
-- iPhone 확인: Safari에서 대시보드를 열고 공유 > 홈 화면에 추가 후 홈 화면 아이콘을 열어 주소창과 노치·홈 바 주변을 확인합니다. 실제 iOS는 확인하지 못했습니다.
-- HTTP에서는 서비스 워커를 추가하지 않았습니다. HTTPS를 쓰면 보안 컨텍스트와 브라우저 설치 기능을 얻을 수 있지만 인증서·접속 주소·허용 정책 변경과 유지 관리가 필요합니다. 이 변경은 HTTPS 접속 설계를 하지 않습니다.
-- 기존 회귀 테스트 113개와 앱 자산·Host·메서드·민감 이름 테스트 2개가 통과했습니다. Orca 브라우저가 `browser_unavailable`을 반환하여 393px·1366px 캡처는 미실시입니다.
-- 메모리 149MB는 Orca CLI 자식 프로세스를 포함한 트리 측정이며 수집기 단독 RSS와 구별합니다. 상한 및 캐싱은 부작용과 측정 근거가 부족하여 적용하지 않았습니다.
-- 업그레이드 스크립트는 미완성 검증 상태입니다. 격리된 실패 복구 시험, 서비스 정상 확인, 기존 방화벽과 DB 보존 검증을 완료하기 전 실행하지 마세요.
-- CORTHEX 01~12단계 차이 분석, 각 체크포인트 및 NEXUS 동기화가 남았습니다. 이 초안은 기존 승인 문서를 바꾸지 않습니다.
+- 홈 화면 매니페스트는 standalone과 서울 서버 이름을 지정하고, 아이콘은 `python3 tools/make-icons.py`로 표준 라이브러리만 사용해 생성한다.
+- iPhone 확인: Safari에서 대시보드를 열고 공유 > 홈 화면에 추가 후 홈 화면 아이콘을 열어 주소창과 노치·홈 바 주변을 확인한다. 노트북은 브라우저의 바로가기 만들기에서 창으로 열기를 선택한다. 실제 iOS 및 Windows는 확인하지 못했다.
+- HTTP에서는 서비스 워커를 추가하지 않았다. HTTPS의 장단점과 현재 범위 밖인 이유는 변경 기록에 있다.
+- [QA 기록](runs/2026-11-28-app-mode/README.md)에 Chromium 393px·1366px 화면과 가짜 루트 실패 복구 시험을 기록했다. root 환경과 기기는 확인하지 않았다.
+- 메모리 149MB는 Orca CLI 자식 프로세스를 포함한 트리 측정이며 수집기 단독 RSS와 구별한다. 상한 및 캐싱은 부작용과 측정 근거가 부족하여 적용하지 않았다.
+
+## 추후 업그레이드 절차 초안
+
+독립 검토자가 최종 커밋의 tar와 `deploy/upgrade-root.sh` SHA-256을 독립 재현하고, 릴리스 게이트와 별도 배포 승인이 확보된 뒤에만 다음을 쓴다. 지금은 실행하지 않는다. 성공 후 `/opt/seoul-dashboard.previous`에 이전 코드가 남으며 다음 업그레이드 전 관리자가 이 백업을 확인해야 한다. `systemctl is-active`는 장기 건전성이나 iPhone 접속을 보증하지 않으므로 배포 후 별도 확인이 필요하다.
+
+```sh
+# 일반 사용자: 최종 승인된 전체 커밋과 별도 검증한 해시를 사용한다.
+/usr/bin/python3 -I deploy/export.py "$PWD" '<승인된 전체 커밋>' > /tmp/seoul-dashboard-release.tar
+/usr/bin/sha256sum /tmp/seoul-dashboard-release.tar deploy/upgrade-root.sh
+# 아래는 별도 배포 승인 후에만 실행한다.
+sudo /usr/bin/install -d -o root -g root -m 700 /root/seoul-dashboard-release
+sudo /usr/bin/install -o root -g root -m 700 deploy/upgrade-root.sh /root/seoul-dashboard-release/upgrade-root.sh
+printf '%s  %s\n' '<독립 승인된 스크립트 SHA-256>' /root/seoul-dashboard-release/upgrade-root.sh | sudo /usr/bin/sha256sum -c -
+sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dashboard-release/upgrade-root.sh /tmp/seoul-dashboard-release.tar '<독립 승인된 tar SHA-256>'
+```
+
+해시 대조가 실패하면 업그레이드 명령을 실행하지 않는다. 스크립트는 tar를 한 번 읽어 해시와 내용을 확인하고 기존 DB와 방화벽 설정을 건드리지 않으며, 실패 시 이전 코드와 unit 복원을 시도한다. 복원 자체가 실패할 가능성이 있으므로 자동 복구를 보장하지 않는다.

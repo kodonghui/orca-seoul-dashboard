@@ -67,8 +67,9 @@ chmod 755 "$stage/tree"
 cp -- /etc/systemd/system/seoul-dashboard.service "$stage/old.service"
 orca_uid=$(id -u orca)
 sed "s/@ORCA_UID@/$orca_uid/g" "$stage/tree/deploy/seoul-dashboard.service" > "$stage/new.service"
-mv -- /opt/seoul-dashboard "$backup"
 changed=1
+systemctl stop seoul-dashboard.service
+mv -- /opt/seoul-dashboard "$backup"
 mv -- "$stage/tree" /opt/seoul-dashboard
 install -m 644 "$stage/new.service" /etc/systemd/system/seoul-dashboard.service
 systemctl daemon-reload
