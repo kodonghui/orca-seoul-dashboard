@@ -348,3 +348,12 @@
 | TC-317 | BUG-058 | 종료 신호가 실패 복구 trap으로 이어진다 | unit | gate | pass | tests/test_deploy.py, 격리 셸 |
 | TC-318 | BUG-059 | 복구 스크립트가 코드·설정을 보관 경로로 옮긴다 | unit | gate | pass | tests/test_deploy.py 정적 확인, root 실행은 TC-311 미실행 |
 | TC-319 | BUG-060 | 느린 요청으로 연결 상한에 도달해도 시간 초과 후 회복한다 | api | gate | pass | tests/test_server.py, 임시 loopback 서버 |
+
+## 앱 모드 변경 (2026-11-28 위임 승인)
+
+| ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-320 | REQ-071, SPEC-032·040·041·042 | 자산이 허용 Host·기기에서 열리고 다른 Host·메서드·기기는 거절된다 | api | gate | not run | tests/test_app_mode.py는 Host·메서드만 확인, 자산별 출발지 통합 확인 미실행 |
+| TC-321 | REQ-060·071, SCR-001~010 | 393px·1366px 화면과 기기 안전 영역이 가려지지 않는다 | agent / device | gate | not run | Chromium 393px·1366px 상태 화면만 확인, 실제 안전 영역과 나머지 화면 미확인 |
+| TC-322 | SPEC-040, 업그레이드 | 실패·신호·해시 불일치 때 이전 버전으로 복구하고 DB·방화벽을 보존한다 | device | gate | not run | tests/test_upgrade_simulated.py의 가짜 루트·모의 systemctl 성공, 실제 systemd 무강제 시험 아님 |
+| TC-323 | REQ-061·071, FL-001 | 실제 iPhone과 Windows에서 아이콘으로 열어 앱 창과 안전 영역을 확인한다 | device | gate | not run | 실제 기기 미확인 |
