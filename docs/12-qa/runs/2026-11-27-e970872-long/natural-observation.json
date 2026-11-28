@@ -1,0 +1,22 @@
+{
+  "observedAtUtc": "2026-11-28T00:37:45Z",
+  "liveHostSamples": 59,
+  "missingCpuIncludingInitial": 1,
+  "missingMemTotal": 0,
+  "missingMemAvailable": 0,
+  "missingLoad": 0,
+  "missingDisk": 0,
+  "jobs": [
+    [
+      "host",
+      null,
+      null
+    ],
+    [
+      "usage",
+      null,
+      null
+    ]
+  ],
+  "note": "Read-only snapshot before the disposable measurement database is removed; individual missing fields do not alone prove a read failure."
+}
