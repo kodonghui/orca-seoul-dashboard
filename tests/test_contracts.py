@@ -82,6 +82,23 @@ class ContractTests(unittest.TestCase):
                 response,body=self.request('/api/'+endpoint+'/w?path='+quote(name))
                 self.assertEqual(response.status,404)
                 self.assertNotIn(b'secret value',body)
+    def test_sensitive_directory_backups_are_hidden_at_http_boundary(self):
+        from urllib.parse import quote
+        work = Path(self.tmp.name)/'workspace'
+        paths = ('.ssh.bak/config', 'secrets.old/db_password.txt', '.kube.bak/config',
+                 '.docker.old/config.json', '.claude~/settings.json')
+        for path in paths:
+            target = work/path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('secret value')
+        listing = json.loads(self.request('/api/browse/w?path=')[1])
+        self.assertFalse({p.split('/')[0] for p in paths}.intersection(e['name'] for e in listing['entries']))
+        for path in paths:
+            for endpoint, argument in (('browse', path.split('/')[0]), ('preview', path)):
+                response, body = self.request('/api/'+endpoint+'/w?path='+quote(argument))
+                self.assertEqual(response.status, 404, path)
+                self.assertNotIn(b'secret value', body)
+
     def test_hosts_methods_database_and_internal_failure(self):
         for path in ('/api/summary','/api/browse/w?path=','/api/image/w?path=pic.png'):
             with self.subTest(path=path):

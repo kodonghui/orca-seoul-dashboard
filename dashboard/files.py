@@ -17,7 +17,7 @@ class Unavailable(Exception):
     pass
 
 
-# Patterns ending in /** describe whole path components, not filename prefixes.
+# Directory patterns match whole names or names with known backup tails removed.
 DIRECTORY_PATTERNS = {p.removeprefix('**/').removesuffix('/**').casefold()
                       for p in PATTERNS if p.endswith('/**')}
 
@@ -42,12 +42,18 @@ def excluded(path):
                     candidates.add(item[:index])
                     if item.startswith('.'):
                         candidates.add(item[1:index])
+        directory_name = name
+        while True:
+            stripped = re.sub(r'(?:~|\.(?:bak|old|orig|backup|swp|save|tmp|[0-9]+))$', '', directory_name)
+            if stripped == directory_name:
+                break
+            directory_name = stripped
         for pattern in PATTERNS:
             pattern = pattern.removeprefix('**/').removesuffix('/**').casefold()
             if not pattern:
                 continue
             if pattern in DIRECTORY_PATTERNS:
-                if fnmatch.fnmatchcase(name, pattern): return True
+                if fnmatch.fnmatchcase(name, pattern) or fnmatch.fnmatchcase(directory_name, pattern): return True
             elif any(fnmatch.fnmatchcase(candidate, pattern) for candidate in candidates):
                 return True
     return False

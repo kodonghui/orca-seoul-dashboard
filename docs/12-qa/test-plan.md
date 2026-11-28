@@ -363,6 +363,6 @@
 
 | ID | 대상 | 검증 | 실행 | 게이트 | 상태 | 실행 증거 |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-324 | BUG-061, SPEC-030·031 | 비밀 백업과 복사본은 목록·미리보기에서 숨기고 일반 이름은 보인다 | api | gate | pass | tests/test_app_mode.py·tests/test_contracts.py |
+| TC-324 | BUG-061, SPEC-030·031 | 비밀 파일·폴더 백업과 복사본은 목록·미리보기에서 숨기고 일반 이름은 보인다 | api | gate | pass | tests/test_app_mode.py·tests/test_contracts.py |
 | TC-325 | BUG-062, 업그레이드 | 코드와 unit 백업을 분리하고 실패 시 복구한다 | contract | gate | pass | tests/test_upgrade_simulated.py, 가짜 루트 |
 | TC-326 | BUG-063, 업그레이드 | 지연 시작을 기다리고 실패 시 이유와 복구를 확인한다 | contract | gate | pass | tests/test_upgrade_simulated.py, 가짜 루트 |

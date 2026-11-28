@@ -42,3 +42,13 @@ class AppMode(unittest.TestCase):
             with self.subTest(name=name): self.assertFalse(files.excluded(name))
         for name in ('.claude', '.git', '.venv', 'secrets', 'venv'):
             self.assertTrue(files.excluded(name + '/anything'))
+
+    def test_sensitive_directory_backup_suffixes(self):
+        names = ('.ssh', '.aws', '.gnupg', '.kube', '.docker', '.config', '.claude',
+                 '.codex', '.orca', 'secrets', '.git', '.venv', 'venv', 'node_modules')
+        suffixes = ('~', '.bak', '.old', '.orig', '.backup', '.swp', '.save', '.tmp',
+                    '.1', '.2024', '.bak~', '.old.bak', '.bak.1', '.old~')
+        for name in names:
+            for suffix in suffixes:
+                with self.subTest(name=name, suffix=suffix):
+                    self.assertTrue(files.excluded(name + suffix + '/config'))
