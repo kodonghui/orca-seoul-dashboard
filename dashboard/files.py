@@ -1,6 +1,7 @@
 """Confined read-only access to workspace files."""
 import fnmatch
 import os
+import re
 import stat
 from pathlib import Path, PurePosixPath
 
@@ -20,7 +21,13 @@ def excluded(path):
     for part in PurePosixPath(path).parts:
         for pattern in PATTERNS:
             pattern = pattern.removeprefix('**/').removesuffix('/**')
-            if pattern and fnmatch.fnmatchcase(part.casefold(), pattern.casefold()):
+            name = part.casefold()
+            # Backups of sensitive names remain sensitive.
+            while True:
+                stripped = re.sub(r'(?:~|\.(?:bak|old|orig|backup|swp|save|tmp|[0-9]+))$', '', name)
+                if stripped == name: break
+                name = stripped
+            if pattern and fnmatch.fnmatchcase(name, pattern.casefold()):
                 return True
     return False
 

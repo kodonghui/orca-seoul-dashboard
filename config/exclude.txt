@@ -42,3 +42,13 @@
 **/.config/**
 **/hosts.yml
 **/.claude.json
+**/.*_history
+**/*.tfstate*
+**/.s3cfg
+**/.my.cnf
+**/.boto
+**/.git-credentials*
+**/.netrc*
+**/*.env.*
+**/kubeconfig*
+**/service-account*.json

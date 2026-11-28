@@ -7,6 +7,7 @@ import re
 import secrets
 import stat
 import sqlite3
+import socket
 import threading
 import time
 from datetime import datetime, timezone
@@ -53,6 +54,19 @@ class Handler(BaseHTTPRequestHandler):
     server_version = 'SeoulDashboard'
     sys_version = ''
     timeout = 15
+    def handle_one_request(self):
+        # A total header deadline prevents a byte-at-a-time client retaining a slot.
+        def expire():
+            try: self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError: pass
+        self.header_timer = threading.Timer(10, expire)
+        self.header_timer.daemon = True
+        self.header_timer.start()
+        try: super().handle_one_request()
+        finally: self.header_timer.cancel()
+    def parse_request(self):
+        try: return super().parse_request()
+        finally: self.header_timer.cancel()
     def log_message(self, *args): pass
     def __getattr__(self, name):
         if name.startswith('do_'): return self.reject
@@ -101,6 +115,13 @@ class Handler(BaseHTTPRequestHandler):
         if page or parsed.path=='/app.js':
             asset=Path(__file__).resolve().parent.parent/'web'/('index.html' if page else 'app.js')
             self.send_body(200,asset.read_bytes(),'text/html; charset=utf-8' if page else 'text/javascript; charset=utf-8',{'Content-Security-Policy':"default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}); return
+        assets = {'/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
+                  '/icon-180.png': ('icon-180.png', 'image/png'),
+                  '/icon-192.png': ('icon-192.png', 'image/png'),
+                  '/icon-512.png': ('icon-512.png', 'image/png')}
+        if parsed.path in assets:
+            name, content_type = assets[parsed.path]
+            self.send_body(200, (Path(__file__).resolve().parent.parent/'web'/name).read_bytes(), content_type); return
         query=parse_qs(parsed.query,keep_blank_values=True)
         uri='file:'+quote(str(self.server.db_path),safe='/')+'?mode=ro'
         db=sqlite3.connect(uri,uri=True,timeout=2)

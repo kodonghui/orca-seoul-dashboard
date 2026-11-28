@@ -72,7 +72,7 @@ def main():
             if slot % 1800 == 0 and size_process is None:
                 try:
                     size_started=time.monotonic()
-                    size_process=subprocess.Popen(['ionice','-c3','nice','-n19',sys.executable,'-B','-m','dashboard.sizes','--db',str(args.db)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    size_process=subprocess.Popen(['ionice','-c3','nice','-n19',sys.executable,'-s','-B','-m','dashboard.sizes','--db',str(args.db)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                     db.execute("INSERT INTO collector_job(job,last_started_at) VALUES('sizes',?) ON CONFLICT(job) DO UPDATE SET last_started_at=excluded.last_started_at",(slot,))
                     db.commit()
                 except OSError:

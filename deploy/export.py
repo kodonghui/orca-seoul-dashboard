@@ -3,6 +3,7 @@
 The resulting SHA-256 must be independently approved before root installation.
 """
 import io
+import hashlib
 import os
 import re
 import subprocess
@@ -25,6 +26,7 @@ def export(source, revision):
     def run(*args):
         return subprocess.run([*git, *args], env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, check=True).stdout
+    run('fsck', '--strict', '--no-dangling')
     if run('cat-file', '-t', revision).strip() != b'commit':
         raise ValueError('revision must name a commit')
     listing = run('ls-tree', '-rz', '--full-tree', revision, '--',
@@ -42,6 +44,8 @@ def export(source, revision):
                     or any(x in ('', '.', '..') for x in name.split('/'))):
                 raise ValueError('unsupported release entry')
             data = run('cat-file', 'blob', oid.decode('ascii'))
+            if hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest().encode() != oid:
+                raise ValueError('blob hash mismatch')
             info = tarfile.TarInfo(name)
             info.size = len(data)
             info.mode = 0o755 if mode == b'100755' else 0o644
