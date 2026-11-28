@@ -20,7 +20,11 @@ def excluded(path):
     for part in PurePosixPath(path).parts:
         for pattern in PATTERNS:
             pattern = pattern.removeprefix('**/').removesuffix('/**')
-            if pattern and fnmatch.fnmatchcase(part.casefold(), pattern.casefold()):
+            name = part.casefold()
+            # Backups of sensitive names remain sensitive.
+            while name.endswith(('~', '.bak')):
+                name = name[:-1] if name.endswith('~') else name[:-4]
+            if pattern and fnmatch.fnmatchcase(name, pattern.casefold()):
                 return True
     return False
 

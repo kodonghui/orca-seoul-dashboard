@@ -15,7 +15,7 @@ Environment=XDG_RUNTIME_DIR=/run/user/@ORCA_UID@
 Environment=PATH=/home/orca/.config/orca/cli/bin:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=/opt/seoul-dashboard
 ExecStartPre=/usr/bin/systemctl is-active --quiet seoul-dashboard-firewall.service
-ExecStart=/usr/bin/python3 -m dashboard --config /etc/seoul-dashboard/config.toml
+ExecStart=/usr/bin/python3 -s -B -m dashboard --config /etc/seoul-dashboard/config.toml
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=yes
