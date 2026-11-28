@@ -78,6 +78,6 @@
 
 - 설치하는 것: 새 패키지 없음. Python 3.12 표준 라이브러리(`http.server`, `sqlite3`, `tomllib`)만 씁니다. 코드 `~/.local/opt/seoul-dashboard/`, 설정 `~/.config/seoul-dashboard/config.toml`, DB `~/.local/state/seoul-dashboard/dashboard.db`.
 - 실행하는 것: 시스템 서비스 `seoul-dashboard.service` 하나(User=orca, 웹과 수집기를 한 프로세스에서), `ProtectSystem=strict`, `ProtectHome=read-only`, `ReadWritePaths`는 DB 폴더만, `NoNewPrivileges=yes`, `After=tailscaled.service`. 방화벽은 기존 :8787과 같은 방식의 `seoul-dashboard-firewall.service`(oneshot)로 nftables 규칙을 넣습니다. 둘 다 root 권한(sudo)이 필요합니다(H-10).
-- 접속 통제: `100.106.175.110:8790`에만 바인딩, nftables가 8790 포트를 `lo`와 `tailscale0`의 허용 IP 3대(iphone-15-pro, elddlwkd, saltulux-desktop)만 받고 나머지는 버림, Host 이름 확인(421). Funnel·공개 주소 없음.
+- 접속 통제: `{서버-tailscale-IP}:8790`에만 바인딩, nftables가 8790 포트를 `lo`와 `tailscale0`의 허용 IP 3대({폰}, {노트북}, {학원컴})만 받고 나머지는 버림, Host 이름 확인(421). Funnel·공개 주소 없음.
 - 수집기 자원 예상: 이 서버에서 읽기만 해서 측정(2026-11-27). orca 프로세스 141개의 `/proc` 읽기 한 번이 CPU 17ms → 1분마다면 vCPU 1개의 약 0.03%. 작업공간·봇 홈 13.7GB `du`가 낮은 I/O 우선순위로 3.9초, CPU 2.1초 → 30분마다면 평균 약 0.12%. 메모리는 측정 스크립트 10MB, 웹 서버를 더해 30~60MB 예상(목표 150MB 이하, REQ-063). DB는 90일 뒤 약 100MB 예상.
 - 되돌리기: 두 서비스를 끄고 지우기, nftables 표 지우기, 위 세 폴더 지우기. 기존 :8787 탐색기와 그 방화벽은 건드리지 않습니다.

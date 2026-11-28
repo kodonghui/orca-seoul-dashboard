@@ -30,7 +30,7 @@ printf '%s  %s\n' '<승인된 rollback SHA-256>' /root/seoul-dashboard-release/r
 세 주소는 2026-11-27 확인값이며 배포 직전에 다시 대조한다. 설치 스크립트도 이름과 주소를 대조한다. tar는 root 소유 임시 폴더에서 승인된 해시를 다시 검증하고 일반 파일만 펼친다. root는 Git이나 작업공간의 Python 파일을 실행하지 않는다. 코드와 설정은 root 소유 `/opt/seoul-dashboard`, `/etc/seoul-dashboard`에 두며 DB 폴더는 orca 권한으로 만든다.
 
 ```sh
-sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dashboard-release/install-root.sh --first-device /tmp/seoul-dashboard-release.tar '<승인된 tar SHA-256>' 100.70.241.73 100.92.193.101 100.74.170.90
+sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dashboard-release/install-root.sh --first-device /tmp/seoul-dashboard-release.tar '<승인된 tar SHA-256>' {폰-tailscale-IP} {노트북-tailscale-IP} {학원컴-tailscale-IP}
 ```
 
 첫 기기 성공 신호는 30분 안에 아이폰에서 상태 표본이 1분 간격으로 두 번 갱신되고 허용 작업공간을 읽기 전용으로 열며, 나머지 기기와 허용 밖 기기는 접속하지 못하는 것이다. 이 신호와 기한은 실행 전 사용자님 확인이 필요하다. 실패하거나 기한을 넘기면 확대하지 않고 아래 복구를 실행한다. 앱 자체도 허용 주소를 확인하고 첫 기기 단계에서는 아이폰만 허용한다.
@@ -38,7 +38,7 @@ sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dash
 첫 기기 검증 성공 후 사용자님이 세 기기 확대를 승인한 뒤에만 다음 명령을 실행한다. 확대 스크립트는 세 주소와 Tailscale 이름을 다시 비교하고 nftables 규칙을 한 트랜잭션으로 교체한다.
 
 ```sh
-sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dashboard-release/promote-root.sh 100.70.241.73 100.92.193.101 100.74.170.90
+sudo /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /root/seoul-dashboard-release/promote-root.sh {폰-tailscale-IP} {노트북-tailscale-IP} {학원컴-tailscale-IP}
 ```
 
 확대 직후 나머지 두 기기 접속과 허용 밖 기기·공인 주소의 차단을 확인한다. 실패하면 다음 복구를 실행한다. DB는 남기고 root 소유 코드와 설정은 `/var/lib/seoul-dashboard-backups/rollback.*`로 옮기므로 조사와 재설치가 가능하다.

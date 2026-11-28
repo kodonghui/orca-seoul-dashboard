@@ -5,13 +5,18 @@ info:
   description: |
     읽기 전용 대시보드 API (06단계 계약). 입력: docs/04-functional-spec/spec.md (SPEC), db/schema.sql (TBL).
     - 모든 operation은 GET입니다. 다른 메서드는 405 `method_not_allowed`와 `Allow: GET, HEAD`를 받습니다 (SPEC-032).
-    - 로그인이 없습니다. 접근은 네트워크(100.106.175.110:8790 바인딩, nftables 허용 3대)와 Host 이름 확인(421)으로만 통제합니다 (SPEC-040, SPEC-041).
+    - 로그인이 없습니다. 접근은 네트워크(<서버-tailscale-IP>:8790 바인딩, nftables 허용 3대)와 Host 이름 확인(421)으로만 통제합니다 (SPEC-040, SPEC-041).
       그래서 401과 403은 어느 operation에도 없습니다.
     - 시각은 UTC ISO 8601 문자열(`2026-11-27T13:06:00Z`), 크기는 바이트 정수, CPU는 vCPU 1개 = 100.
     - 홈 경로는 `~`로 줄여 보냅니다 (REQ-070).
     - 입력 오류는 400 하나로 씁니다(422를 쓰지 않음).
 servers:
-  - url: http://orca-seoul.tail59da22.ts.net:8790
+  - url: http://{server}.{tailnet}.ts.net:8790
+    variables:
+      server:
+        default: server
+      tailnet:
+        default: tailnet
     description: Tailscale 안 주소 (허용 기기만)
 security: []
 x-corthex:
